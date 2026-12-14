@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Domain\Event;
 
-use ChernegaSergiy\XAuth\PlayerState;
+use ChernegaSergiy\XAuth\Domain\Player\PlayerState;
 use pocketmine\event\Cancellable;
 use pocketmine\event\CancellableTrait;
 use pocketmine\event\player\PlayerEvent;

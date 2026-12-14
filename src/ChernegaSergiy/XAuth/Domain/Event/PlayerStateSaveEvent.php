@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Domain\Event;
 
-use ChernegaSergiy\XAuth\PlayerState;
+use ChernegaSergiy\XAuth\Domain\Player\PlayerState;
 use pocketmine\event\player\PlayerEvent;
 use pocketmine\player\Player;
 
