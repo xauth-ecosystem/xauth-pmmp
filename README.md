@@ -122,24 +122,6 @@ if ($xauth instanceof \ChernegaSergiy\XAuth\Main) {
 }
 ```
 
-### Dynamic OAuth2 Scopes (`FetchScopesEvent`)
-
-When `xauthd` receives an HTTP `GET /user` request containing custom scopes (such as `economy:balance` or `guilds:name`), it pushes a `FETCH_SCOPES` command over `ConnectServer`. Listen to `FetchScopesEvent` to populate values before `xauth-pmmp` replies with `SCOPE_DATA_RESPONSE`:
-
-```php
-use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
-use pocketmine\event\Listener;
-
-class EconomyScopeListener implements Listener {
-
-    public function onFetchScopes(FetchScopesEvent $event): void {
-        if ($event->hasRequestedScope('economy:balance')) {
-            $event->setScopeValue('economy:balance', 1500.50);
-        }
-    }
-}
-```
-
 ### Regenerating gRPC Stubs
 
 If `proto/xauth.proto` changes in `xauthd`, copy the updated proto into `proto/xauth.proto` and regenerate PHP message classes under `src/`:
@@ -148,17 +130,310 @@ If `proto/xauth.proto` changes in `xauthd`, copy the updated proto into `proto/x
 protoc --php_out=src --proto_path=proto proto/xauth.proto
 ```
 
-### Dispatched Events
+## Events
 
-- `ChernegaSergiy\XAuth\Domain\Event\PlayerPreAuthenticateEvent` (cancellable)
-- `ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticateEvent`
-- `ChernegaSergiy\XAuth\Domain\Event\PlayerRegisterEvent`
-- `ChernegaSergiy\XAuth\Domain\Event\PlayerDeauthenticateEvent`
-- `ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticationFailedEvent`
-- `ChernegaSergiy\XAuth\Domain\Event\PlayerAuthActionEvent` (cancellable)
-- `ChernegaSergiy\XAuth\Domain\Event\PlayerStateSaveEvent`
-- `ChernegaSergiy\XAuth\Domain\Event\PlayerStateRestoreEvent` (cancellable)
-- `ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent`
+XAuth dispatches custom PocketMine-MP events under the `ChernegaSergiy\XAuth\Domain\Event` namespace so other plugins can react to authentication lifecycle changes, player state protection, and `xauthd` dynamic OAuth2 scope requests.
+
+### PlayerPreAuthenticateEvent
+
+Dispatched after `xauthd` completes the authentication chain (or validates an auto-login session), immediately before the player is marked authenticated and their state is restored. This event is **cancellable**. Calling `$event->disallow(?string $kickMessage = null)` cancels authentication, restores the player's saved state, and kicks them with the provided message.
+
+> [!WARNING]
+> While this event can be used for final pre-login checks, it is **not recommended** for adding new authentication steps (such as 2FA or captchas). For multi-step flows, configure the step in `xauthd.toml` (`[auth_flow]`) and register a custom `AuthenticationStep` instead.
+
+**Methods & constants:**
+- `$event->getPlayer(): Player`
+- `$event->getLoginType(): string` — one of `PlayerPreAuthenticateEvent::LOGIN_TYPE_MANUAL` (`'manual'`), `LOGIN_TYPE_AUTO` (`'auto'`), or `LOGIN_TYPE_REGISTRATION` (`'registration'`)
+- `$event->disallow(?string $kickMessage = null): void`
+- `$event->getKickMessage(): ?string`
+
+```php
+use ChernegaSergiy\XAuth\Domain\Event\PlayerPreAuthenticateEvent;
+use pocketmine\event\Listener;
+
+class MyPreAuthenticateListener implements Listener {
+
+    /**
+     * @param PlayerPreAuthenticateEvent $event
+     * @priority NORMAL
+     */
+    public function onPlayerPreAuthenticate(PlayerPreAuthenticateEvent $event): void {
+        $player = $event->getPlayer();
+        $loginType = $event->getLoginType(); // 'manual', 'auto', or 'registration'
+
+        if ($player->getName() === "BlockedUser") {
+            $event->disallow("§cYou are not allowed to enter this server.");
+            return;
+        }
+
+        $player->sendMessage("§aAuthentication successful ({$loginType}). Finalizing your login...");
+    }
+}
+```
+
+### PlayerAuthenticateEvent
+
+Dispatched after a player has been fully authenticated, their session token has been cached, their state has been restored, and visibility has been updated. This event is **not cancellable**.
+
+**Methods:**
+- `$event->getPlayer(): Player`
+- `$event->getLoginType(): string` — `'manual'`, `'auto'`, or `'registration'`
+
+```php
+use ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticateEvent;
+use pocketmine\event\Listener;
+
+class MyAuthenticateListener implements Listener {
+
+    /**
+     * @param PlayerAuthenticateEvent $event
+     * @priority NORMAL
+     */
+    public function onAuthenticate(PlayerAuthenticateEvent $event): void {
+        $player = $event->getPlayer();
+        $player->sendMessage("You have been authenticated via " . $event->getLoginType() . "!");
+    }
+}
+```
+
+### PlayerRegisterEvent
+
+Dispatched when a player completes a registration flow on `xauthd` (right before `PlayerAuthenticateEvent`). This event is **not cancellable**.
+
+**Methods:**
+- `$event->getPlayer(): Player`
+
+```php
+use ChernegaSergiy\XAuth\Domain\Event\PlayerRegisterEvent;
+use pocketmine\event\Listener;
+use pocketmine\item\VanillaItems;
+
+class MyRegisterListener implements Listener {
+
+    /**
+     * @param PlayerRegisterEvent $event
+     * @priority NORMAL
+     */
+    public function onPlayerRegister(PlayerRegisterEvent $event): void {
+        $player = $event->getPlayer();
+        $player->sendMessage("Thanks for registering, " . $player->getName() . "!");
+
+        $diamonds = VanillaItems::DIAMOND()->setCount(10);
+        $player->getInventory()->addItem($diamonds);
+        $player->sendMessage("§aYou received 10 diamonds as a welcome gift!");
+    }
+}
+```
+
+### PlayerAuthenticationFailedEvent
+
+Dispatched when a player fails an authentication step on `xauthd` (for example, submitting an incorrect password, invalid TOTP code, or hitting an `xauthd` error status).
+
+**Methods:**
+- `$event->getPlayer(): Player`
+- `$event->getFailedAttempts(): int` — total failed attempts in the player's current authentication flow
+
+```php
+use ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticationFailedEvent;
+use pocketmine\event\Listener;
+
+class MyAuthFailedListener implements Listener {
+
+    /**
+     * @param PlayerAuthenticationFailedEvent $event
+     * @priority NORMAL
+     */
+    public function onPlayerAuthFailed(PlayerAuthenticationFailedEvent $event): void {
+        $player = $event->getPlayer();
+        $attempts = $event->getFailedAttempts();
+        $player->getServer()->getLogger()->info(
+            "Player {$player->getName()} failed an auth step (attempts: {$attempts})."
+        );
+    }
+}
+```
+
+### PlayerAuthActionEvent
+
+Dispatched when an unauthenticated player attempts to perform an action. This event is **cancellable**:
+- For `ACTION_COMMAND`: dispatched when the command is not in `restrictions.allowed_commands`. **Cancelling** this event allows the command to proceed (useful for plugins implementing custom verification commands).
+- For all other actions (`ACTION_MOVE`, `ACTION_CHAT`, etc.): dispatched when the corresponding `restrictions.*` option in `config.yml` is `true`. **Cancelling** this event blocks the underlying PocketMine-MP action.
+
+**Methods:**
+- `$event->getPlayer(): Player`
+- `$event->getActionType(): string`
+
+```php
+use ChernegaSergiy\XAuth\Domain\Event\PlayerAuthActionEvent;
+use pocketmine\event\Listener;
+
+class MyAuthActionListener implements Listener {
+
+    /**
+     * @param PlayerAuthActionEvent $event
+     * @priority NORMAL
+     */
+    public function onPlayerAuthAction(PlayerAuthActionEvent $event): void {
+        $player = $event->getPlayer();
+        $actionType = $event->getActionType();
+
+        // Example: Allow a custom command while unauthenticated
+        if ($actionType === PlayerAuthActionEvent::ACTION_COMMAND) {
+            $event->cancel();
+            return;
+        }
+
+        // Example: Block chat even if restrictions.allow_chat is enabled
+        if ($actionType === PlayerAuthActionEvent::ACTION_CHAT) {
+            $event->cancel();
+            $player->sendMessage("§cYou must be authenticated to chat!");
+        }
+    }
+}
+```
+
+**Available `PlayerAuthActionEvent` action types:**
+- `PlayerAuthActionEvent::ACTION_MOVE`
+- `PlayerAuthActionEvent::ACTION_COMMAND`
+- `PlayerAuthActionEvent::ACTION_CHAT`
+- `PlayerAuthActionEvent::ACTION_BLOCK_BREAK`
+- `PlayerAuthActionEvent::ACTION_BLOCK_PLACE`
+- `PlayerAuthActionEvent::ACTION_INTERACT`
+- `PlayerAuthActionEvent::ACTION_ITEM_USE`
+- `PlayerAuthActionEvent::ACTION_DROP_ITEM`
+- `PlayerAuthActionEvent::ACTION_PICKUP_ITEM`
+- `PlayerAuthActionEvent::ACTION_INVENTORY_CHANGE`
+- `PlayerAuthActionEvent::ACTION_INVENTORY_TRANSACTION`
+- `PlayerAuthActionEvent::ACTION_CRAFT`
+- `PlayerAuthActionEvent::ACTION_DAMAGE_RECEIVE`
+- `PlayerAuthActionEvent::ACTION_DAMAGE_DEAL`
+
+### PlayerDeauthenticateEvent
+
+Dispatched when a player is deauthenticated — either via `/logout`, `/xauth status end <player>`, or when disconnecting from the server. This event is **not cancellable**.
+
+**Methods:**
+- `$event->getPlayer(): Player`
+- `$event->isQuit(): bool` — `true` if triggered by player disconnect, `false` if logged out while online
+
+```php
+use ChernegaSergiy\XAuth\Domain\Event\PlayerDeauthenticateEvent;
+use pocketmine\event\Listener;
+
+class MyDeauthenticateListener implements Listener {
+
+    /**
+     * @param PlayerDeauthenticateEvent $event
+     * @priority NORMAL
+     */
+    public function onDeauthenticate(PlayerDeauthenticateEvent $event): void {
+        $player = $event->getPlayer();
+        if (!$event->isQuit()) {
+            $player->sendMessage("You have been deauthenticated.");
+        }
+    }
+}
+```
+
+### PlayerStateSaveEvent
+
+Dispatched when a player's state (inventory, armor, off-hand, effects, health, hunger, XP, gamemode, position) is captured before entering the unauthenticated protection state. This event is **not cancellable**.
+
+**Methods:**
+- `$event->getPlayer(): Player`
+- `$event->getState(): ChernegaSergiy\XAuth\Domain\Player\PlayerState` (read-only clone)
+
+```php
+use ChernegaSergiy\XAuth\Domain\Event\PlayerStateSaveEvent;
+use pocketmine\event\Listener;
+
+class MyStateSaveListener implements Listener {
+
+    /**
+     * @param PlayerStateSaveEvent $event
+     * @priority NORMAL
+     */
+    public function onStateSave(PlayerStateSaveEvent $event): void {
+        $player = $event->getPlayer();
+        $player->getServer()->getLogger()->debug("Saved state for {$player->getName()}.");
+    }
+}
+```
+
+### PlayerStateRestoreEvent
+
+Dispatched before a player's saved state is restored after authentication (or on quit). This event is **cancellable** — calling `$event->cancel()` skips restoring the saved state.
+
+**Methods:**
+- `$event->getPlayer(): Player`
+- `$event->getState(): ChernegaSergiy\XAuth\Domain\Player\PlayerState`
+
+```php
+use ChernegaSergiy\XAuth\Domain\Event\PlayerStateRestoreEvent;
+use pocketmine\event\Listener;
+
+class MyStateRestoreListener implements Listener {
+
+    /**
+     * @param PlayerStateRestoreEvent $event
+     * @priority NORMAL
+     */
+    public function onStateRestore(PlayerStateRestoreEvent $event): void {
+        $player = $event->getPlayer();
+        $player->sendMessage("Your inventory and state have been restored.");
+    }
+}
+```
+
+### FetchScopesEvent
+
+Dispatched when `xauthd` receives an HTTP `GET /user` OAuth2 request containing custom scopes (such as `economy:balance` or `guilds:name`) and sends a `FETCH_SCOPES` command over the `ConnectServer` gRPC stream. Listeners populate the requested values via `setScopeValue()`, and `xauth-pmmp` immediately replies to `xauthd` with a `SCOPE_DATA_RESPONSE` event.
+
+**Methods:**
+- `$event->getPlayer(): Player`
+- `$event->getRequestId(): string`
+- `$event->getRequestedScopes(): string[]`
+- `$event->hasRequestedScope(string $scope): bool`
+- `$event->setScopeValue(string $scope, mixed $value): void`
+- `$event->getResolvedData(): array<string, mixed>`
+
+```php
+use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
+use pocketmine\event\Listener;
+
+class EconomyScopeListener implements Listener {
+
+    /**
+     * @param FetchScopesEvent $event
+     * @priority NORMAL
+     */
+    public function onFetchScopes(FetchScopesEvent $event): void {
+        if ($event->hasRequestedScope('economy:balance')) {
+            $event->setScopeValue('economy:balance', 1500.50);
+        }
+        if ($event->hasRequestedScope('guilds:name')) {
+            $event->setScopeValue('guilds:name', 'Warriors');
+        }
+    }
+}
+```
+
+### Registering Event Listeners
+
+Register your listener classes in your plugin's `onEnable()` method:
+
+```php
+$pluginManager = $this->getServer()->getPluginManager();
+$pluginManager->registerEvents(new MyPreAuthenticateListener(), $this);
+$pluginManager->registerEvents(new MyAuthenticateListener(), $this);
+$pluginManager->registerEvents(new MyRegisterListener(), $this);
+$pluginManager->registerEvents(new MyAuthFailedListener(), $this);
+$pluginManager->registerEvents(new MyAuthActionListener(), $this);
+$pluginManager->registerEvents(new MyDeauthenticateListener(), $this);
+$pluginManager->registerEvents(new MyStateSaveListener(), $this);
+$pluginManager->registerEvents(new MyStateRestoreListener(), $this);
+$pluginManager->registerEvents(new EconomyScopeListener(), $this);
+```
 
 ## ScoreHud & PlaceholderAPI
 
