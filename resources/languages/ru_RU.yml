@@ -63,16 +63,11 @@ messages:
   xauth_help_message: |
     §e--- Помощь XAuth ---
     §f/xauth help: §7Показать это руководство.
-    §f/xauth lock <игрок>: §7Заблокировать аккаунт игрока.
-    §f/xauth unlock <игрок>: §7Разблокировать аккаунт игрока.
-    §f/xauth lookup <игрок>: §7Посмотреть информацию об игроке.
-    §f/xauth setpassword <игрок> <пароль>: §7Установить новый пароль для игрока.
-    §f/xauth unregister <игрок>: §7Удалить регистрацию игрока.
+    §f/xauth lookup <игрок>: §7Посмотреть информацию об игроке из xauthd.
+    §f/xauth forcepasswordchange <игрок>: §7Принудительно потребовать смену пароля в xauthd.
+    §f/xauth status <list|end> [игрок]: §7Проверить или завершить онлайн-сессии игроков.
     §f/xauth reload: §7Перезагрузить конфигурацию XAuth.
-    §f/xauth forcepasswordchange <игрок>: §7Принудительно сменить пароль игрока при следующем входе.
-    §f/xauth migrate-provider <исходный_провайдер> <целевой_провайдер>: §7Миграция данных игроков между провайдерами (только консоль).
-    §f/xauth status <подкоманда>: §7Управление статусом аутентификации онлайн-игроков.
-    §f/xauth sessions <подкоманда>: §7Управление сессиями игрока.
+    §7Примечание: Разблокировка и сброс паролей выполняются через xauth-core admin CLI.
   xauth_setpassword_usage: "§cИспользование: /xauth setpassword <игрок> <пароль>"
   xauth_unregister_usage: "§cИспользование: /xauth unregister <игрок>"
   xauth_reload_success: "§aКонфигурация XAuth перезагружена."

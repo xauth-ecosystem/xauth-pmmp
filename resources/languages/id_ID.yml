@@ -61,16 +61,11 @@ messages:
   xauth_help_message: |
     §e--- Bantuan XAuth ---
     §f/xauth help: §7Tampilkan panduan bantuan ini.
-    §f/xauth lock <pemain>: §7Kunci akun pemain.
-    §f/xauth unlock <pemain>: §7Buka kunci akun pemain.
-    §f/xauth lookup <pemain>: §7Cari informasi pemain.
-    §f/xauth setpassword <pemain> <kata_sandi>: §7Atur kata sandi baru untuk pemain.
-    §f/xauth unregister <pemain>: §7Batalkan pendaftaran akun pemain.
+    §f/xauth lookup <pemain>: §7Cari informasi pemain dari xauthd.
+    §f/xauth forcepasswordchange <pemain>: §7Minta pemain mengganti kata sandi di xauthd.
+    §f/xauth status <list|end> [pemain]: §7Periksa atau akhiri sesi pemain online.
     §f/xauth reload: §7Muat ulang konfigurasi XAuth.
-    §f/xauth forcepasswordchange <pemain>: §7Memaksa pemain untuk mengubah kata sandi mereka pada login berikutnya.
-    §f/xauth migrate-provider <sumber_penyedia> <tujuan_penyedia>: §7Migrasi data pemain antar penyedia (hanya konsol).
-    §f/xauth status <subperintah>: §7Kelola status otentikasi pemain online.
-    §f/xauth sessions <subperintah>: §7Kelola sesi pemain.
+    §7Catatan: Pembukaan blokir akun dan reset kata sandi dikelola melalui xauth-core admin CLI.
   xauth_setpassword_usage: "§cPenggunaan: /xauth setpassword <pemain> <kata_sandi>"
   xauth_unregister_usage: "§cPenggunaan: /xauth unregister <pemain>"
   xauth_reload_success: "§aKonfigurasi XAuth dimuat ulang."

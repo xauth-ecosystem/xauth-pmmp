@@ -63,16 +63,11 @@ messages:
   xauth_help_message: |
     §e--- XAuth Help ---
     §f/xauth help: §7Show this help guide.
-    §f/xauth lock <player>: §7Lock a player's account.
-    §f/xauth unlock <player>: §7Unlock a player's account.
-    §f/xauth lookup <player>: §7Look up player information.
-    §f/xauth setpassword <player> <password>: §7Set a new password for a player.
-    §f/xauth unregister <player>: §7Unregister a player's account.
+    §f/xauth lookup <player>: §7Look up player information from xauthd.
+    §f/xauth forcepasswordchange <player>: §7Require a player to change their password on xauthd.
+    §f/xauth status <list|end> [player]: §7Inspect or end online player sessions.
     §f/xauth reload: §7Reload XAuth configuration.
-    §f/xauth forcepasswordchange <player_name>: §7Forces a player to change their password on next login.
-    §f/xauth migrate-provider <source_provider> <destination_provider>: §7Migrates player data between providers (console only).
-    §f/xauth status <subcommand>: §7Manage online player authentication status.
-    §f/xauth sessions <subcommand>: §7Manage player sessions.
+    §7Note: Account unbans and password resets are managed via xauth-core admin CLI.
   xauth_setpassword_usage: "§cUsage: /xauth setpassword <player> <password>"
   xauth_unregister_usage: "§cUsage: /xauth unregister <player>"
   xauth_reload_success: "§aXAuth configuration reloaded."

@@ -73,14 +73,7 @@ class XAuthCommand extends Command implements PluginOwned {
 
         switch ($subCommand) {
             case 'help':
-                $sender->sendMessage(
-                    "§e--- XAuth Help ---\n" .
-                    "§f/xauth lookup <player>: §7Look up player info from xauthd.\n" .
-                    "§f/xauth forcepasswordchange <player>: §7Require password change on xauthd.\n" .
-                    "§f/xauth status <list|end> [player]: §7Inspect or end online sessions.\n" .
-                    "§f/xauth reload: §7Reload plugin configuration.\n" .
-                    "§7Note: Account unban and password resets are managed via xauth-core admin CLI."
-                );
+                $sender->sendMessage($this->translator->translateFor($sender, 'messages.xauth_help_message'));
                 break;
 
             case 'lookup':
