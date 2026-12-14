@@ -50,11 +50,11 @@ class XAuthExpansion extends PlaceholderExpansion {
     }
 
     public function getAuthor(): string {
-        return "Luthfi";
+        return "ChernegaSergiy, Luthfi";
     }
 
     public function getVersion(): string {
-        return "1.0.0";
+        return "2.0.0";
     }
 
     public function onPlaceholderRequest(?Player $player, string $placeholder): ?string {
