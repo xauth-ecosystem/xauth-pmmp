@@ -22,7 +22,7 @@ jobs:
       # pmmp-phar-action has no release yet, so it is pinned to a commit.
       # Switch to @v1 once that release is published.
       - name: Build XAuth.phar
-        uses: newlandpe/pmmp-phar-action@1c233b8b159119e94bffc8668c3069035d01236f
+        uses: newlandpe/pmmp-phar-action@3780a2af623d3cfdf9b9b4a608582c28c871d1ca
 
       - name: Upload PHAR artifact
         uses: actions/upload-artifact@v4
