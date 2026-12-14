@@ -38,6 +38,10 @@ class AuthStepResponse extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>string action_payload = 6;</code>
      */
     protected $action_payload = '';
+    /**
+     * Generated from protobuf field <code>.xauth.v1.AuthErrorCode error_code = 7;</code>
+     */
+    protected $error_code = 0;
 
     /**
      * Constructor.
@@ -51,6 +55,7 @@ class AuthStepResponse extends \Google\Protobuf\Internal\Message
      *     @type string $session_token
      *     @type string $flow_token
      *     @type string $action_payload
+     *     @type int $error_code
      * }
      */
     public function __construct($data = NULL) {
@@ -186,6 +191,28 @@ class AuthStepResponse extends \Google\Protobuf\Internal\Message
     {
         GPBUtil::checkString($var, True);
         $this->action_payload = $var;
+
+        return $this;
+    }
+
+    /**
+     * Generated from protobuf field <code>.xauth.v1.AuthErrorCode error_code = 7;</code>
+     * @return int
+     */
+    public function getErrorCode()
+    {
+        return $this->error_code;
+    }
+
+    /**
+     * Generated from protobuf field <code>.xauth.v1.AuthErrorCode error_code = 7;</code>
+     * @param int $var
+     * @return $this
+     */
+    public function setErrorCode($var)
+    {
+        GPBUtil::checkEnum($var, \ChernegaSergiy\XAuth\Grpc\AuthErrorCode::class);
+        $this->error_code = $var;
 
         return $this;
     }

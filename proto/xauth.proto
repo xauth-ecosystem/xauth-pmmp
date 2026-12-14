@@ -30,6 +30,17 @@ message AuthStepRequest {
     string flow_token = 6;
 }
 
+enum AuthErrorCode {
+    AUTH_ERROR_NONE = 0;
+    AUTH_ERROR_INVALID_PASSWORD = 1;
+    AUTH_ERROR_USER_ALREADY_EXISTS = 2;
+    AUTH_ERROR_INVALID_TOTP = 3;
+    AUTH_ERROR_ACCOUNT_LOCKED = 4;
+    AUTH_ERROR_RATE_LIMITED_IP = 5;
+    AUTH_ERROR_RATE_LIMITED_USERNAME = 6;
+    AUTH_ERROR_INVALID_STEP = 7;
+}
+
 message AuthStepResponse {
     bool success = 1;
     string message = 2;
@@ -37,6 +48,7 @@ message AuthStepResponse {
     string session_token = 4;
     string flow_token = 5;
     string action_payload = 6;
+    AuthErrorCode error_code = 7;
 }
 
 message SessionRequest {
