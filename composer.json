@@ -1,5 +1,5 @@
 {
-    "name": "xauth-ecosystem/xauth-pmmp",
+    "name": "xauth/xauth-pmmp",
     "description": "A PocketMine-MP authentication plugin powered by the centralized xauthd gRPC daemon.",
     "type": "project",
     "license": "LicenseRef-CSSM-Unlimited-2.0",
