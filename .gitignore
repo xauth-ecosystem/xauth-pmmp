@@ -1,0 +1,4 @@
+/vendor/
+/build/
+/*.phar
+composer.lock
