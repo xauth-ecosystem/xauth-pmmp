@@ -24,8 +24,7 @@
     },
     "autoload": {
         "psr-4": {
-            "Luthfi\\XAuth\\": "src/Luthfi/XAuth/",
-            "ChernegaSergiy\\XAuth\\Grpc\\": "src/ChernegaSergiy/XAuth/Grpc/",
+            "ChernegaSergiy\\XAuth\\": "src/ChernegaSergiy/XAuth/",
             "GPBMetadata\\": "src/GPBMetadata/"
         }
     },

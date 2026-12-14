@@ -1,6 +1,6 @@
 name: XAuth
 version: 2.0.0
-main: Luthfi\XAuth\Main
+main: ChernegaSergiy\XAuth\Main
 api: 5.0.0
 authors: [ChernegaSergiy, Luthfi]
 description: "PocketMine-MP authentication plugin powered by the centralized xauthd gRPC daemon."

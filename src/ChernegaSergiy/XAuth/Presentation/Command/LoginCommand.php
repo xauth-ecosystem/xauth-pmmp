@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ChernegaSergiy\XAuth\Presentation\Command;
+
+use ChernegaSergiy\Language\TranslatorInterface;
+use ChernegaSergiy\XAuth\Application\Auth\AuthenticationFacade;
+use ChernegaSergiy\XAuth\Application\Auth\Pipeline\AuthenticationFlowManager;
+use ChernegaSergiy\XAuth\Domain\Exception\AuthStepException;
+use ChernegaSergiy\XAuth\Domain\Exception\DaemonUnavailableException;
+use pocketmine\command\Command;
+use pocketmine\command\CommandSender;
+use pocketmine\player\Player;
+use pocketmine\plugin\PluginBase;
+use pocketmine\plugin\PluginOwned;
+use pocketmine\plugin\PluginOwnedTrait;
+use SOFe\AwaitGenerator\Await;
+use Throwable;
+
+class LoginCommand extends Command implements PluginOwned {
+    use PluginOwnedTrait;
+
+    public function __construct(
+        private readonly AuthenticationFacade $authenticationService,
+        private readonly AuthenticationFlowManager $authenticationFlowManager,
+        private readonly TranslatorInterface $translator,
+        private readonly PluginBase $plugin
+    ) {
+        parent::__construct(
+            'login',
+            $this->translator->translate($this->translator->getDefaultLocale(), 'messages.login_command_description', [], null),
+            $this->translator->translate($this->translator->getDefaultLocale(), 'messages.login_command_usage', [], null)
+        );
+        $this->setPermission('xauth.command.login');
+    }
+
+    public function execute(CommandSender $sender, string $label, array $args): bool {
+        if (!$sender instanceof Player) {
+            $sender->sendMessage($this->translator->translateFor($sender, 'messages.command_only_in_game'));
+            return false;
+        }
+
+        if ($this->authenticationService->isPlayerAuthenticated($sender)) {
+            $sender->sendMessage($this->translator->translateFor($sender, 'messages.already_logged_in'));
+            return false;
+        }
+
+        $context = $this->authenticationFlowManager->getContextForPlayer($sender);
+        if ($context === null || $context->getCurrentAction() !== 'require_password') {
+            $sender->sendMessage($this->translator->translateFor($sender, 'messages.login_not_expected'));
+            return false;
+        }
+
+        if (count($args) !== 1) {
+            $sender->sendMessage($this->translator->translateFor($sender, 'messages.login_usage'));
+            return false;
+        }
+
+        $password = (string)$args[0];
+
+        Await::g2c(
+            $this->authenticationFlowManager->submitStep($sender, 'password', $password),
+            static function (): void {},
+            function (Throwable $e) use ($sender): void {
+                if (!$sender->isOnline()) {
+                    return;
+                }
+                if ($e instanceof DaemonUnavailableException) {
+                    $sender->kick($this->translator->translateFor($sender, 'messages.daemon_unavailable'));
+                    return;
+                }
+                if ($e instanceof AuthStepException) {
+                    if ($e->getGrpcStatusCode() === 7 || $e->getGrpcStatusCode() === 8) {
+                        $sender->kick($e->getMessage());
+                    } else {
+                        $sender->sendMessage('§c' . $e->getMessage());
+                    }
+                    return;
+                }
+                $sender->sendMessage($this->translator->translateFor($sender, 'messages.unexpected_error'));
+                $this->plugin->getLogger()->error('Unexpected error during login: ' . $e->getMessage());
+            }
+        );
+
+        return true;
+    }
+}
