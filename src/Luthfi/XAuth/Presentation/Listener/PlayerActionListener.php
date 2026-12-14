@@ -1,36 +1,12 @@
 <?php
 
-/*
- *
- *  _          _   _     __  __  ____ _      __  __    _         _   _
- * | |   _   _| |_| |__ |  \/  |/ ___( )___  \ \/ /   / \  _   _| |_| |__
- * | |  | | | | __| '_ \| |\/| | |   |// __|  \  /   / _ \| | | | __| '_ \
- * | |__| |_| | |_| | | | |  | | |___  \__ \  /  \  / ___ \ |_| | |_| | | |
- * |_____\__,_|\__|_| |_|_|  |_|\____| |___/ /_/\_\/_/   \_\__,_|\__|_| |_|
- *
- * This program is free software: you can redistribute and/or modify
- * it under the terms of the CSSM Unlimited License v2.0.
- *
- * This license permits unlimited use, modification, and distribution
- * for any purpose while maintaining authorship attribution.
- *
- * The software is provided "as is" without warranty of any kind.
- *
- * @author LuthMC
- * @author Sergiy Chernega
- * @link https://chernega.eu.org/
- *
- *
- */
-
 declare(strict_types=1);
 
 namespace Luthfi\XAuth\Presentation\Listener;
 
+use ChernegaSergiy\Language\TranslatorInterface;
 use Luthfi\XAuth\Application\Auth\AuthenticationFacade;
 use Luthfi\XAuth\Domain\Event\PlayerAuthActionEvent;
-use ChernegaSergiy\Language\TranslatorInterface;
-use pocketmine\plugin\PluginBase;
 use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\event\block\BlockPlaceEvent;
 use pocketmine\event\Cancellable;
@@ -48,25 +24,22 @@ use pocketmine\event\player\PlayerItemUseEvent;
 use pocketmine\event\player\PlayerMoveEvent;
 use pocketmine\event\server\CommandEvent;
 use pocketmine\player\Player;
+use pocketmine\plugin\PluginBase;
 
 class PlayerActionListener implements Listener {
 
-    private PluginBase $plugin;
-    private AuthenticationFacade $authenticationService;
-    private TranslatorInterface $translator;
-
-    public function __construct(PluginBase $plugin, AuthenticationFacade $authenticationService, TranslatorInterface $translator) {
-        $this->plugin = $plugin;
-        $this->authenticationService = $authenticationService;
-        $this->translator = $translator;
-    }
+    public function __construct(
+        private PluginBase $plugin,
+        private AuthenticationFacade $authenticationService,
+        private TranslatorInterface $translator,
+    ) {}
 
     private function handleAction(Player $player, string $actionType, Cancellable $event): void {
         if ($this->authenticationService->isPlayerAuthenticated($player)) {
             return;
         }
 
-        $restrictions = (array)$this->plugin->getConfig()->get("restrictions");
+        $restrictions = (array)$this->plugin->getConfig()->get('restrictions');
 
         $configKeyMap = [
             PlayerAuthActionEvent::ACTION_MOVE => 'allow_movement',
@@ -85,22 +58,11 @@ class PlayerActionListener implements Listener {
         ];
 
         $configKey = $configKeyMap[$actionType] ?? null;
-
         if ($configKey === null) {
-            $this->plugin->getLogger()->warning("Unknown action type or no direct config mapping for: " . $actionType);
             return;
         }
 
-        $allowAction = (bool)($restrictions[$configKey] ?? true); // Default to true if not set in config
-
-        if ($this->authenticationService->isForcingPasswordChange($player)) {
-            if (!$allowAction) {
-                $event->cancel();
-                return;
-            }
-            return;
-        }
-
+        $allowAction = (bool)($restrictions[$configKey] ?? true);
         if (!$allowAction) {
             $event->cancel();
             return;
@@ -108,7 +70,6 @@ class PlayerActionListener implements Listener {
 
         $authEvent = new PlayerAuthActionEvent($player, $actionType);
         $authEvent->call();
-
         if ($authEvent->isCancelled()) {
             $event->cancel();
         }
@@ -120,11 +81,10 @@ class PlayerActionListener implements Listener {
 
     public function onPlayerChat(PlayerChatEvent $event): void {
         $player = $event->getPlayer();
-
         $this->handleAction($player, PlayerAuthActionEvent::ACTION_CHAT, $event);
         if ($event->isCancelled()) {
-            $message = $this->translator->translateFor($player, "messages.chat_not_allowed");
-            if (!empty($message)) {
+            $message = $this->translator->translateFor($player, 'messages.chat_not_allowed');
+            if ($message !== '') {
                 $player->sendMessage($message);
             }
         }
@@ -132,24 +92,11 @@ class PlayerActionListener implements Listener {
 
     public function onCommand(CommandEvent $event): void {
         $player = $event->getSender();
-        if (!$player instanceof Player) {
+        if (!$player instanceof Player || $this->authenticationService->isPlayerAuthenticated($player)) {
             return;
         }
 
-        if ($this->authenticationService->isForcingPasswordChange($player)) {
-            $message = $this->translator->translateFor($player, "messages.force_change_password_prompt");
-            if (!empty($message)) {
-                $player->sendMessage($message);
-            }
-            $event->cancel();
-            return;
-        }
-
-        if ($this->authenticationService->isPlayerAuthenticated($player)) {
-            return;
-        }
-
-        $restrictions = (array)$this->plugin->getConfig()->get("restrictions");
+        $restrictions = (array)$this->plugin->getConfig()->get('restrictions');
         $command = strtolower(explode(' ', $event->getCommand())[0]);
         $allowedCommands = array_map('strtolower', (array)($restrictions['allowed_commands'] ?? []));
 
@@ -160,11 +107,11 @@ class PlayerActionListener implements Listener {
         $authEvent = new PlayerAuthActionEvent($player, PlayerAuthActionEvent::ACTION_COMMAND);
         $authEvent->call();
         if ($authEvent->isCancelled()) {
-            return; // Allow other plugins to handle it
+            return;
         }
 
-        $message = $this->translator->translateFor($player, "messages.command_not_allowed");
-        if (!empty($message)) {
+        $message = $this->translator->translateFor($player, 'messages.command_not_allowed');
+        if ($message !== '') {
             $player->sendMessage($message);
         }
         $event->cancel();
@@ -226,7 +173,6 @@ class PlayerActionListener implements Listener {
     }
 
     public function onCraftItem(CraftItemEvent $event): void {
-        $player = $event->getPlayer();
-        $this->handleAction($player, PlayerAuthActionEvent::ACTION_CRAFT, $event);
+        $this->handleAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_CRAFT, $event);
     }
 }

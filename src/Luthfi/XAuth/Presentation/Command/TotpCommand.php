@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Luthfi\XAuth\Presentation\Command;
+
+use ChernegaSergiy\Language\TranslatorInterface;
+use Luthfi\XAuth\Application\Auth\AuthenticationFacade;
+use Luthfi\XAuth\Application\Auth\Pipeline\AuthenticationFlowManager;
+use Luthfi\XAuth\Domain\Exception\AuthStepException;
+use Luthfi\XAuth\Domain\Exception\DaemonUnavailableException;
+use pocketmine\command\Command;
+use pocketmine\command\CommandSender;
+use pocketmine\player\Player;
+use pocketmine\plugin\PluginBase;
+use pocketmine\plugin\PluginOwned;
+use pocketmine\plugin\PluginOwnedTrait;
+use SOFe\AwaitGenerator\Await;
+use Throwable;
+
+class TotpCommand extends Command implements PluginOwned {
+    use PluginOwnedTrait;
+
+    public function __construct(
+        private readonly AuthenticationFacade $authenticationService,
+        private readonly AuthenticationFlowManager $authenticationFlowManager,
+        private readonly TranslatorInterface $translator,
+        private readonly PluginBase $plugin
+    ) {
+        parent::__construct(
+            'totp',
+            $this->translator->translate($this->translator->getDefaultLocale(), 'messages.totp_command_description', [], null),
+            $this->translator->translate($this->translator->getDefaultLocale(), 'messages.totp_command_usage', [], null)
+        );
+        $this->setPermission('xauth.command.totp');
+    }
+
+    public function execute(CommandSender $sender, string $label, array $args): bool {
+        if (!$sender instanceof Player) {
+            $sender->sendMessage($this->translator->translateFor($sender, 'messages.command_only_in_game'));
+            return false;
+        }
+
+        if ($this->authenticationService->isPlayerAuthenticated($sender)) {
+            $sender->sendMessage($this->translator->translateFor($sender, 'messages.already_logged_in'));
+            return false;
+        }
+
+        $context = $this->authenticationFlowManager->getContextForPlayer($sender);
+        if ($context === null || $context->getCurrentAction() !== 'require_totp') {
+            $sender->sendMessage($this->translator->translateFor($sender, 'messages.totp_not_expected'));
+            return false;
+        }
+
+        if (count($args) !== 1) {
+            $sender->sendMessage($this->translator->translateFor($sender, 'messages.totp_usage'));
+            return false;
+        }
+
+        $code = trim((string)$args[0]);
+
+        Await::g2c(
+            $this->authenticationFlowManager->submitStep($sender, 'totp', $code),
+            static function (): void {},
+            function (Throwable $e) use ($sender): void {
+                if (!$sender->isOnline()) {
+                    return;
+                }
+                if ($e instanceof DaemonUnavailableException) {
+                    $sender->kick($this->translator->translateFor($sender, 'messages.daemon_unavailable'));
+                    return;
+                }
+                if ($e instanceof AuthStepException) {
+                    $sender->sendMessage('§c' . $e->getMessage());
+                    return;
+                }
+                $sender->sendMessage($this->translator->translateFor($sender, 'messages.unexpected_error'));
+                $this->plugin->getLogger()->error('Unexpected error during TOTP verification: ' . $e->getMessage());
+            }
+        );
+
+        return true;
+    }
+}

@@ -1,57 +1,31 @@
 <?php
 
-/*
- *
- *  _          _   _     __  __  ____ _      __  __    _         _   _
- * | |   _   _| |_| |__ |  \/  |/ ___( )___  \ \/ /   / \  _   _| |_| |__
- * | |  | | | | __| '_ \| |\/| | |   |// __|  \  /   / _ \| | | | __| '_ \
- * | |__| |_| | |_| | | | |  | | |___  \__ \  /  \  / ___ \ |_| | |_| | | |
- * |_____\__,_|\__|_| |_|_|  |_|\____| |___/ /_/\_\/_/   \_\__,_|\__|_| |_|
- *
- * This program is free software: you can redistribute and/or modify
- * it under the terms of the CSSM Unlimited License v2.0.
- *
- * This license permits unlimited use, modification, and distribution
- * for any purpose while maintaining authorship attribution.
- *
- * The software is provided "as is" without warranty of any kind.
- *
- * @author LuthMC
- * @author Sergiy Chernega
- * @link https://chernega.eu.org/
- *
- *
- */
-
 declare(strict_types=1);
 
 namespace Luthfi\XAuth\Presentation\Listener;
 
+use ChernegaSergiy\Language\TranslatorInterface;
 use Ifera\ScoreHud\event\PlayerTagUpdateEvent;
 use Ifera\ScoreHud\event\ServerTagsUpdateEvent;
 use Ifera\ScoreHud\scoreboard\ScoreTag;
 use Ifera\ScoreHud\ScoreHud;
 use Luthfi\XAuth\Application\Auth\AuthenticationFacade;
-use Luthfi\XAuth\Domain\User\UserRepository;
-use ChernegaSergiy\Language\TranslatorInterface;
-use pocketmine\plugin\PluginBase;
-use pocketmine\player\Player;
-use pocketmine\utils\SingletonTrait;
+use Luthfi\XAuth\Domain\Event\PlayerAuthenticateEvent;
+use Luthfi\XAuth\Domain\Event\PlayerDeauthenticateEvent;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerJoinEvent;
-use SOFe\AwaitGenerator\Await;
+use pocketmine\player\Player;
+use pocketmine\plugin\PluginBase;
+use pocketmine\utils\SingletonTrait;
 
 class ScoreHudListener implements Listener {
     use SingletonTrait;
 
-    private PluginBase $plugin;
-    private AuthenticationFacade $authenticationService;
-
-    public function __construct(AuthenticationFacade $authenticationService, UserRepository $userRepository, TranslatorInterface $translator, PluginBase $plugin) {
-        $this->plugin = $plugin;
-        $this->authenticationService = $authenticationService;
-        $this->userRepository = $userRepository;
-        $this->translator = $translator;
+    public function __construct(
+        private AuthenticationFacade $authenticationService,
+        private TranslatorInterface $translator,
+        private PluginBase $plugin,
+    ) {
         self::setInstance($this);
     }
 
@@ -61,20 +35,15 @@ class ScoreHudListener implements Listener {
             return;
         }
 
-        Await::f2c(function () use ($instance, $player) {
-            $isAuthenticated = $instance->authenticationService->isPlayerAuthenticated($player);
-            $isRegistered = yield from $instance->userRepository->exists($player->getName());
-            $isLocked = yield from $instance->userRepository->isLocked($player->getName());
-
-            (new PlayerTagUpdateEvent($player, new ScoreTag("xauth.is_authenticated", $instance->getScoreHudBooleanText("is_authenticated", $isAuthenticated, $player))))->call();
-            (new PlayerTagUpdateEvent($player, new ScoreTag("xauth.is_registered", $instance->getScoreHudBooleanText("is_registered", $isRegistered, $player))))->call();
-            (new PlayerTagUpdateEvent($player, new ScoreTag("xauth.is_locked", $instance->getScoreHudBooleanText("is_locked", $isLocked, $player))))->call();
-        });
+        $isAuthenticated = $instance->authenticationService->isPlayerAuthenticated($player);
+        (new PlayerTagUpdateEvent(
+            $player,
+            new ScoreTag('xauth.is_authenticated', $instance->getScoreHudBooleanText('is_authenticated', $isAuthenticated, $player))
+        ))->call();
     }
 
     private function getScoreHudBooleanText(string $tag, bool $value, Player $player): string {
-        $key = "scorehud_tags." . $tag . "." . ($value ? "true" : "false");
-        $defaultValue = $value ? "Yes" : "No";
+        $key = 'scorehud_tags.' . $tag . '.' . ($value ? 'true' : 'false');
         return $this->translator->translateFor($player, $key);
     }
 
@@ -88,8 +57,8 @@ class ScoreHudListener implements Listener {
         $unauthenticatedPlayers = count($instance->plugin->getServer()->getOnlinePlayers()) - $authenticatedPlayers;
 
         (new ServerTagsUpdateEvent([
-            new ScoreTag("xauth.authenticated_players", (string)$authenticatedPlayers),
-            new ScoreTag("xauth.unauthenticated_players", (string)$unauthenticatedPlayers)
+            new ScoreTag('xauth.authenticated_players', (string)$authenticatedPlayers),
+            new ScoreTag('xauth.unauthenticated_players', (string)$unauthenticatedPlayers),
         ]))->call();
     }
 
@@ -103,19 +72,8 @@ class ScoreHudListener implements Listener {
         self::updateGlobalTags();
     }
 
-    public function onPlayerRegister(PlayerRegisterEvent $event): void {
+    public function onPlayerJoin(PlayerJoinEvent $event): void {
         self::updatePlayerTags($event->getPlayer());
         self::updateGlobalTags();
-    }
-
-    public function onPlayerUnregister(PlayerUnregisterEvent $event): void {
-        $player = $event->getPlayer();
-        if ($player instanceof Player) {
-            self::updatePlayerTags($player);
-        }
-        self::updateGlobalTags();
-    }
-
-    public function onPlayerJoin(PlayerJoinEvent $event): void {
     }
 }
