@@ -19,7 +19,7 @@ PocketMine-MP 5 authentication plugin powered by the centralized [`xauthd`](http
 - **Player Protection & Restrictions:** Saves and hides unauthenticated players' full state (inventory, armor, effects, health, XP, gamemode, safe-spawn teleport, visibility) and blocks configurable actions until login completes.
 - **Forms & Titles UI:** Optional `libFormAPI` login, registration, and TOTP forms as well as customizable titles.
 - **Admin Controls:** In-game `/xauth` commands for account lookup (`GetPlayerInfo`), forced password changes (`ForcePasswordChange`), online session management, and configuration reload.
-- **Multi-language Support:** Per-locale ICU translations powered by `libLanguage` (`en_US`, `uk_UA`, `ru_RU`, `id_ID`).
+- **Multi-language Support:** Per-locale ICU translations powered by `libLanguage` (`en_US`, `uk_UA`, `id_ID`).
 - **[PlaceholderAPI](https://github.com/MohamadRZ4/Placeholder) Integration:** Display authentication status and online counts through placeholders.
 - **ScoreHud Integration:** Show authentication, registration, lock status, and online player counts on scoreboards.
 - **WaterdogPE & GeoIP Protection:** Handles real player IP and XUID behind WaterdogPE proxy, enforces concurrent IP join limits, and supports GeoIP whitelist/blacklist filtering.
