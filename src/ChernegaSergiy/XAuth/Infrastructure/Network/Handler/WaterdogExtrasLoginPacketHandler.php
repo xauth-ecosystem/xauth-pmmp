@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Infrastructure\Network\Handler;
 
+use ChernegaSergiy\Language\TranslatorInterface;
 use Closure;
 use JsonMapper;
 use JsonMapper_Exception;
@@ -39,7 +40,6 @@ use pocketmine\network\PacketHandlingException;
 use pocketmine\player\PlayerInfo;
 use pocketmine\player\XboxLivePlayerInfo;
 use pocketmine\Server;
-use ChernegaSergiy\Language\TranslatorInterface;
 use pocketmine\utils\TextFormat;
 use ReflectionClass;
 use ReflectionProperty;

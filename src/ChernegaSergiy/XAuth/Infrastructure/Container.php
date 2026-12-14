@@ -6,7 +6,6 @@ namespace ChernegaSergiy\XAuth\Infrastructure;
 
 use ChernegaSergiy\Language\PluginTranslator;
 use ChernegaSergiy\Language\TranslatorInterface;
-use Ifera\ScoreHud\ScoreHud;
 use ChernegaSergiy\XAuth\Application\Auth\AuthenticationFacade;
 use ChernegaSergiy\XAuth\Application\Auth\Pipeline\AuthenticationFlowManager;
 use ChernegaSergiy\XAuth\Application\Player\PlayerStateFacade;
@@ -26,6 +25,7 @@ use ChernegaSergiy\XAuth\Presentation\Listener\PlayerSessionListener;
 use ChernegaSergiy\XAuth\Presentation\Listener\ScoreHudListener;
 use ChernegaSergiy\XAuth\Presentation\Listener\WaterdogFixListener;
 use ChernegaSergiy\XAuth\Presentation\Title\TitleService;
+use Ifera\ScoreHud\ScoreHud;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\Config;

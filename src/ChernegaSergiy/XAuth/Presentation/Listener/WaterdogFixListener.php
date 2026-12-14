@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Presentation\Listener;
 
+use ChernegaSergiy\Language\TranslatorInterface;
 use ChernegaSergiy\XAuth\Infrastructure\Network\Handler\WaterdogExtrasLoginPacketHandler;
 use pocketmine\event\Listener;
 use pocketmine\event\server\DataPacketReceiveEvent;
@@ -36,7 +37,6 @@ use pocketmine\network\mcpe\protocol\LoginPacket;
 use pocketmine\network\PacketHandlingException;
 use pocketmine\plugin\PluginBase;
 use pocketmine\Server;
-use ChernegaSergiy\Language\TranslatorInterface;
 use pocketmine\utils\TextFormat;
 use Throwable;
 

@@ -27,8 +27,8 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Infrastructure;
 
-use Closure;
 use ChernegaSergiy\XAuth\Infrastructure\VisibilityManager;
+use Closure;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\Config;
 

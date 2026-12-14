@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace ChernegaSergiy\XAuth\Application\Auth\Pipeline;
 
 use ChernegaSergiy\Language\TranslatorInterface;
-use Closure;
-use Generator;
 use ChernegaSergiy\XAuth\Application\Auth\AuthenticationFacade;
 use ChernegaSergiy\XAuth\Application\Auth\Pipeline\Steps\AuthenticationStep;
 use ChernegaSergiy\XAuth\Application\Auth\Pipeline\Steps\FinalizableStep;
@@ -22,6 +20,8 @@ use ChernegaSergiy\XAuth\Infrastructure\Daemon\XAuthDaemonClient;
 use ChernegaSergiy\XAuth\Infrastructure\KickTaskManager;
 use ChernegaSergiy\XAuth\Infrastructure\VisibilityManager;
 use ChernegaSergiy\XAuth\Presentation\Title\TitleService;
+use Closure;
+use Generator;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use SOFe\AwaitGenerator\Await;

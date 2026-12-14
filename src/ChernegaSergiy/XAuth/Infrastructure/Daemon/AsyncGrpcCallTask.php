@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Infrastructure\Daemon;
 
+use ChernegaSergiy\XAuth\Domain\Exception\AuthStepException;
+use ChernegaSergiy\XAuth\Domain\Exception\DaemonUnavailableException;
 use ChernegaSergiy\XAuth\Grpc\AuthServiceClient;
 use ChernegaSergiy\XAuth\Grpc\AuthStepRequest;
 use ChernegaSergiy\XAuth\Grpc\AuthStepResponse;
@@ -16,8 +18,6 @@ use ChernegaSergiy\XAuth\Grpc\PlayerInfoResponse;
 use ChernegaSergiy\XAuth\Grpc\SessionRequest;
 use ChernegaSergiy\XAuth\Grpc\SessionResponse;
 use Grpc\ChannelCredentials;
-use ChernegaSergiy\XAuth\Domain\Exception\AuthStepException;
-use ChernegaSergiy\XAuth\Domain\Exception\DaemonUnavailableException;
 use pocketmine\scheduler\AsyncTask;
 use Throwable;
 

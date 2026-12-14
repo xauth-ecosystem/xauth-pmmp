@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace ChernegaSergiy\XAuth\Presentation\Listener;
 
 use ChernegaSergiy\Language\TranslatorInterface;
+use ChernegaSergiy\XAuth\Application\Auth\AuthenticationFacade;
+use ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticateEvent;
+use ChernegaSergiy\XAuth\Domain\Event\PlayerDeauthenticateEvent;
 use Ifera\ScoreHud\event\PlayerTagUpdateEvent;
 use Ifera\ScoreHud\event\ServerTagsUpdateEvent;
 use Ifera\ScoreHud\scoreboard\ScoreTag;
 use Ifera\ScoreHud\ScoreHud;
-use ChernegaSergiy\XAuth\Application\Auth\AuthenticationFacade;
-use ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticateEvent;
-use ChernegaSergiy\XAuth\Domain\Event\PlayerDeauthenticateEvent;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerJoinEvent;
 use pocketmine\player\Player;

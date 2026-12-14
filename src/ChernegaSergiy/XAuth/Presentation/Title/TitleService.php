@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Presentation\Title;
 
-use ChernegaSergiy\XAuth\Infrastructure\Scheduler\SendTitleTask;
 use ChernegaSergiy\Language\TranslatorInterface;
+use ChernegaSergiy\XAuth\Infrastructure\Scheduler\SendTitleTask;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\scheduler\TaskHandler;

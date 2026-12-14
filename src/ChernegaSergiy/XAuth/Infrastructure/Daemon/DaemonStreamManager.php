@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Infrastructure\Daemon;
 
+use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
 use ChernegaSergiy\XAuth\Grpc\AuthServiceClient;
 use ChernegaSergiy\XAuth\Grpc\CoreCommand\CommandType;
 use ChernegaSergiy\XAuth\Grpc\PluginEvent;
@@ -11,7 +12,6 @@ use ChernegaSergiy\XAuth\Grpc\PluginEvent\EventType;
 use Closure;
 use Grpc\ChannelCredentials;
 use JsonException;
-use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
 use pmmp\thread\Thread as NativeThread;
 use pmmp\thread\ThreadSafeArray;
 use pocketmine\player\Player;

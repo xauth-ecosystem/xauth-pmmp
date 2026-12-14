@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace ChernegaSergiy\XAuth\Presentation\Form;
 
 use ChernegaSergiy\Language\TranslatorInterface;
-use jojoe77777\FormAPI\CustomForm;
 use ChernegaSergiy\XAuth\Application\Auth\Pipeline\AuthenticationFlowManager;
 use ChernegaSergiy\XAuth\Domain\Exception\AuthStepException;
 use ChernegaSergiy\XAuth\Domain\Exception\DaemonUnavailableException;
 use ChernegaSergiy\XAuth\Presentation\Title\TitleService;
+use jojoe77777\FormAPI\CustomForm;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\Config;

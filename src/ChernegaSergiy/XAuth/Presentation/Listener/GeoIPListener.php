@@ -27,10 +27,10 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Presentation\Listener;
 
+use ChernegaSergiy\Language\TranslatorInterface;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerPreLoginEvent;
 use pocketmine\plugin\PluginBase;
-use ChernegaSergiy\Language\TranslatorInterface;
 use pocketmine\utils\TextFormat;
 
 class GeoIPListener implements Listener {

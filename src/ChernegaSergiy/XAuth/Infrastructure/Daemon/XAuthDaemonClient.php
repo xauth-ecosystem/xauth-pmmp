@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Infrastructure\Daemon;
 
-use Generator;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\Dto\AuthStepResult;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\Dto\PlayerInfoResult;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\Dto\SessionValidationResult;
+use Generator;
 use pocketmine\plugin\PluginBase;
 use SOFe\AwaitGenerator\Await;
 

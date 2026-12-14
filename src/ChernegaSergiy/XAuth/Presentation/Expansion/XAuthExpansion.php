@@ -27,9 +27,9 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Presentation\Expansion;
 
+use ChernegaSergiy\Language\TranslatorInterface;
 use ChernegaSergiy\XAuth\Application\Auth\AuthenticationFacade;
 use MohamadRZ4\Placeholder\expansion\PlaceholderExpansion;
-use ChernegaSergiy\Language\TranslatorInterface;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 

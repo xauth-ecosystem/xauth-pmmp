@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Infrastructure;
 
-use ChernegaSergiy\XAuth\Infrastructure\Scheduler\KickTask;
 use ChernegaSergiy\Language\TranslatorInterface;
+use ChernegaSergiy\XAuth\Infrastructure\Scheduler\KickTask;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\scheduler\TaskHandler;

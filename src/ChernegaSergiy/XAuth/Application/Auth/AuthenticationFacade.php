@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Application\Auth;
 
-use Generator;
 use ChernegaSergiy\XAuth\Application\Auth\Pipeline\AuthenticationContext;
 use ChernegaSergiy\XAuth\Application\Player\PlayerStateFacade;
 use ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticateEvent;
@@ -18,6 +17,7 @@ use ChernegaSergiy\XAuth\Infrastructure\Daemon\XAuthDaemonClient;
 use ChernegaSergiy\XAuth\Infrastructure\KickTaskManager;
 use ChernegaSergiy\XAuth\Infrastructure\VisibilityManager;
 use ChernegaSergiy\XAuth\Presentation\Title\TitleService;
+use Generator;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use Throwable;
