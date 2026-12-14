@@ -199,7 +199,7 @@ class Container {
         $scoreHudPlugin = $pluginManager->getPlugin('ScoreHud');
         if ($scoreHudPlugin instanceof ScoreHud) {
             $pluginManager->registerEvents(
-                new ScoreHudListener($this->authenticationService, $this->languageMessages, $this->plugin),
+                new ScoreHudListener($this->authenticationService, $this->daemonClient, $this->languageMessages, $this->plugin),
                 $this->plugin
             );
         }
