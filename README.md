@@ -2,8 +2,6 @@
 
 # XAuth (`xauth-pmmp`)
 
-[![Build](https://github.com/xauth-ecosystem/xauth-pmmp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/xauth-ecosystem/xauth-pmmp/actions/workflows/build.yml)
-
 > [!CAUTION]
 > **Experimental Software Notice**
 >
@@ -11,6 +9,8 @@
 >
 > - **Requires a custom PHP binary** with `ext-grpc` and `ext-protobuf` enabled.
 > - Backward compatibility with v1.x local SQLite/MySQL storage is **not** provided; accounts, password hashes, brute-force lockouts, TOTP secrets, and sessions live in `xauthd`.
+
+[![Build](https://github.com/xauth-ecosystem/xauth-pmmp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/xauth-ecosystem/xauth-pmmp/actions/workflows/build.yml)
 
 PocketMine-MP 5 authentication plugin powered by the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) Rust daemon.
 
