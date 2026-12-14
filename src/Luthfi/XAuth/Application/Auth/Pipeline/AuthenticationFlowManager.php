@@ -1,246 +1,69 @@
 <?php
 
-/*
- *
- *  _          _   _     __  __  ____ _      __  __    _         _   _
- * | |   _   _| |_| |__ |  \/  |/ ___( )___  \ \/ /   / \  _   _| |_| |__
- * | |  | | | | __| '_ \| |\/| | |   |// __|  \  /   / _ \| | | | __| '_ \
- * | |__| |_| | |_| | | | |  | | |___  \__ \  /  \  / ___ \ |_| | |_| | | |
- * |_____\__,_|\__|_| |_|_|  |_|\____| |___/ /_/\_\/_/   \_\__,_|\__|_| |_|
- *
- * This program is free software: you can redistribute and/or modify
- * it under the terms of the CSSM Unlimited License v2.0.
- *
- * This license permits unlimited use, modification, and distribution
- * for any purpose while maintaining authorship attribution.
- *
- * The software is provided "as is" without warranty of any kind.
- *
- * @author LuthMC
- * @author Sergiy Chernega
- * @link https://chernega.eu.org/
- *
- *
- */
-
 declare(strict_types=1);
 
 namespace Luthfi\XAuth\Application\Auth\Pipeline;
 
+use ChernegaSergiy\Language\TranslatorInterface;
+use Closure;
+use Generator;
 use Luthfi\XAuth\Application\Auth\AuthenticationFacade;
 use Luthfi\XAuth\Application\Auth\Pipeline\Steps\AuthenticationStep;
 use Luthfi\XAuth\Application\Auth\Pipeline\Steps\FinalizableStep;
 use Luthfi\XAuth\Application\Player\PlayerStateFacade;
-use Luthfi\XAuth\Domain\User\UserRepository;
-use Luthfi\XAuth\Infrastructure\KickTaskManager;
+use Luthfi\XAuth\Domain\Event\PlayerAuthenticationFailedEvent;
 use Luthfi\XAuth\Domain\Event\PlayerPreAuthenticateEvent;
-use ChernegaSergiy\Language\TranslatorInterface;
+use Luthfi\XAuth\Domain\Exception\AuthStepException;
+use Luthfi\XAuth\Domain\Exception\DaemonUnavailableException;
+use Luthfi\XAuth\Infrastructure\Daemon\Dto\AuthStepResult;
+use Luthfi\XAuth\Infrastructure\Daemon\Dto\SessionValidationResult;
+use Luthfi\XAuth\Infrastructure\Daemon\SessionTokenStore;
+use Luthfi\XAuth\Infrastructure\Daemon\XAuthDaemonClient;
+use Luthfi\XAuth\Infrastructure\KickTaskManager;
+use Luthfi\XAuth\Infrastructure\VisibilityManager;
+use Luthfi\XAuth\Presentation\Title\TitleService;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
-use pocketmine\utils\Config;
 use SOFe\AwaitGenerator\Await;
+use Throwable;
 
 class AuthenticationFlowManager {
 
     /** @var array<string, AuthenticationStep> */
     private array $availableAuthenticationSteps = [];
 
-    /** @var array<string, string> */
-    private array $playerAuthenticationFlow = []; // playerName => currentStepId (index in ordered steps)
-
-    private array $orderedAuthenticationSteps = [];
-
     /** @var array<string, AuthenticationContext> */
     private array $playerContexts = [];
 
+    private ?Closure $promptHandler = null;
+
     public function __construct(
         private PluginBase $plugin,
-        private Config $configData,
         private TranslatorInterface $translator,
+        private XAuthDaemonClient $daemonClient,
+        private SessionTokenStore $sessionTokenStore,
         private PlayerStateFacade $playerStateService,
         private AuthenticationFacade $authenticationService,
+        private VisibilityManager $visibilityManager,
+        private TitleService $titleService,
         private KickTaskManager $kickTaskManager,
-        private ?UserRepository $userRepository,
-    ) {
-        $flowOrder = (array)$this->configData->get("authentication-flow-order", []);
-        if (empty($flowOrder)) {
-            $this->plugin->getLogger()->warning("No authentication flow order defined in config.yml. Falling back to the default 'xauth_login' -> 'xauth_register' flow.");
-            $this->orderedAuthenticationSteps = ["xauth_login", "xauth_register"];
-        } else {
-            $this->orderedAuthenticationSteps = $flowOrder;
-            if (!in_array("xauth_login", $this->orderedAuthenticationSteps) && !in_array("xauth_register", $this->orderedAuthenticationSteps)) {
-                $this->plugin->getLogger()->warning("Neither 'xauth_login' nor 'xauth_register' are included in 'authentication-flow-order' in config.yml. Players may not be able to log in or register.");
-            }
-        }
+    ) {}
+
+    public function setPromptHandler(Closure $handler): void {
+        $this->promptHandler = $handler;
     }
 
-    /**
-     * Registers an authentication step with the flow manager.
-     *
-     * @param AuthenticationStep $step The authentication step object to register.
-     */
     public function registerAuthenticationStep(AuthenticationStep $step): void {
         $stepId = $step->getId();
         if (isset($this->availableAuthenticationSteps[$stepId])) {
             $this->plugin->getLogger()->warning("Authentication step '{$stepId}' is already registered. Overwriting.");
         }
         $this->availableAuthenticationSteps[$stepId] = $step;
-        $this->plugin->getLogger()->debug("Authentication step '{$stepId}' registered.");
+        $this->plugin->getLogger()->debug("Custom authentication step '{$stepId}' registered.");
     }
 
-    /**
-     * Starts the authentication flow for a player, or advances to a specific step.
-     *
-     * @param Player $player
-     * @param string|null $startStepId If provided, starts from this step. Otherwise, starts from the beginning.
-     */
-    public function startAuthenticationFlow(Player $player, ?string $startStepId = null): void {
-        $playerName = strtolower($player->getName());
-        $this->plugin->getLogger()->debug("XAuth: Starting authentication step chain for player {$playerName}.");
-
-        $this->playerContexts[$playerName] = new AuthenticationContext();
-        $this->playerStateService->protectPlayer($player);
-
-        // Determine the starting step index
-        $startIndex = 0;
-        if ($startStepId !== null) {
-            $startIndex = array_search($startStepId, $this->orderedAuthenticationSteps);
-            if ($startIndex === false) {
-                $this->plugin->getLogger()->error("Attempted to start authentication from unknown step '{$startStepId}' for player '{$playerName}'. Starting from first configured step.");
-                $startIndex = 0;
-            }
-        }
-
-        // Find the first available step from the ordered list
-        for ($i = $startIndex; $i < count($this->orderedAuthenticationSteps); $i++) {
-            $currentStepId = $this->orderedAuthenticationSteps[$i];
-            if (isset($this->availableAuthenticationSteps[$currentStepId])) {
-                $this->playerAuthenticationFlow[$playerName] = $i; // Store index
-                $this->plugin->getLogger()->debug("XAuth: Launching authentication step '{$currentStepId}' for player {$playerName}.");
-
-                // Call the start method for the registered step object
-                $this->availableAuthenticationSteps[$currentStepId]->start($player);
-                return;
-            } else {
-                $this->plugin->getLogger()->debug("Configured authentication step '{$currentStepId}' not registered by any plugin. Skipping for player '{$playerName}'.");
-            }
-        }
-
-        // If no available steps found in the ordered list
-        $this->plugin->getLogger()->warning("No available authentication steps found in the configured flow for player '{$playerName}'. Player will not be authenticated by step manager.");
-        // Potentially kick player or allow default XAuth flow if no steps are found
-    }
-
-    /**
-     * Marks an authentication step as completed for a player and advances to the next step.
-     *
-     * @param Player $player
-     * @param string $completedStepId The ID of the step that was just completed.
-     */
-    public function completeStep(Player $player, string $completedStepId): void {
-        $this->recordStepStatus($player, $completedStepId, 'completed');
-        $this->advanceFlow($player, $completedStepId);
-    }
-
-    /**
-     * Marks an authentication step as skipped for a player and advances to the next step.
-     *
-     * @param Player $player
-     * @param string $skippedStepId The ID of the step that was just skipped.
-     */
-    public function skipStep(Player $player, string $skippedStepId): void {
-        $this->recordStepStatus($player, $skippedStepId, 'skipped');
-        $this->advanceFlow($player, $skippedStepId);
-    }
-
-    private function recordStepStatus(Player $player, string $stepId, string $status): void {
-        $context = $this->getContextForPlayer($player);
-        if ($context !== null) {
-            $context->setStepStatus($stepId, $status);
-            $this->plugin->getLogger()->debug("Recorded step '{$stepId}' as '{$status}' for player '{$player->getName()}'.");
-        }
-    }
-
-    private function advanceFlow(Player $player, string $currentStepId): void {
-        $playerName = strtolower($player->getName());
-
-        if (!isset($this->playerAuthenticationFlow[$playerName])) {
-            $this->plugin->getLogger()->warning("Player '{$playerName}' completed/skipped step '{$currentStepId}' but is not in an active authentication flow.");
-            return;
-        }
-
-        $currentStepIndex = array_search($currentStepId, $this->orderedAuthenticationSteps);
-        if ($currentStepIndex === false) {
-            $this->plugin->getLogger()->error("Completed/skipped step '{$currentStepId}' not found in ordered flow for player '{$playerName}'. Cannot advance flow.");
-            return;
-        }
-
-        $nextIndex = $currentStepIndex + 1;
-
-        // Find the next available step in the ordered list
-        for ($i = $nextIndex; $i < count($this->orderedAuthenticationSteps); $i++) {
-            $nextStepId = $this->orderedAuthenticationSteps[$i];
-            if (isset($this->availableAuthenticationSteps[$nextStepId])) {
-                $this->playerAuthenticationFlow[$playerName] = $i; // Store index
-                $this->plugin->getLogger()->debug("Advancing player '{$playerName}' to authentication step '{$nextStepId}'.");
-
-                // Call the start method for the registered step object
-                $this->availableAuthenticationSteps[$nextStepId]->start($player);
-                return;
-            }
-            $this->plugin->getLogger()->debug("Configured authentication step '{$nextStepId}' not registered by any plugin. Skipping for player '{$playerName}'.");
-        }
-
-        // All steps completed
-        $this->plugin->getLogger()->debug("All authentication steps completed for player '{$playerName}'.");
-        $this->finalizeFlow($player);
-    }
-
-    private function finalizeFlow(Player $player): void {
-        $playerName = strtolower($player->getName());
-        $context = $this->getContextForPlayer($player);
-
-        if ($context === null) {
-            $this->plugin->getLogger()->error("Cannot finalize flow for player '{$playerName}': No authentication context found.");
-            return;
-        }
-
-        $loginType = $context->getLoginType();
-        $authEvent = new PlayerPreAuthenticateEvent($player, $loginType);
-        $authEvent->call();
-
-        if ($authEvent->isCancelled()) {
-            $this->playerStateService->restorePlayerState($player);
-            $kickMessage = $authEvent->getKickMessage() ?? "Authentication cancelled by another plugin.";
-            $player->kick($kickMessage);
-            return;
-        }
-
-        Await::g2c($this->authenticationService->finalizeAuthentication($player, $context));
-
-        foreach ($this->availableAuthenticationSteps as $step) {
-            if ($step instanceof FinalizableStep) {
-                $step->onFlowComplete($player, $context);
-            }
-        }
-
-        unset($this->playerAuthenticationFlow[$playerName]);
-        unset($this->playerContexts[$playerName]);
-    }
-
-    /**
-     * Returns the completion status of a specific authentication step for a player.
-     *
-     * @param Player $player
-     * @param string $stepId The ID of the step to check.
-     * @return string|null 'completed', 'skipped', or null if the step has not been reached or recorded.
-     */
-    public function getPlayerAuthenticationStepStatus(Player $player, string $stepId): ?string {
-        $context = $this->getContextForPlayer($player);
-        if ($context !== null) {
-            return $context->wasStepCompleted($stepId) ? 'completed' : 'skipped';
-        }
-        return null;
+    public function getStep(string $stepId): ?AuthenticationStep {
+        return $this->availableAuthenticationSteps[$stepId] ?? null;
     }
 
     /**
@@ -250,24 +73,264 @@ class AuthenticationFlowManager {
         return $this->availableAuthenticationSteps;
     }
 
-    public function getStep(string $stepId): ?AuthenticationStep {
-        return $this->availableAuthenticationSteps[$stepId] ?? null;
-    }
-
-    public function getOrderedAuthenticationSteps(): array {
-        return $this->orderedAuthenticationSteps;
-    }
-
     public function getContextForPlayer(Player $player): ?AuthenticationContext {
         return $this->playerContexts[strtolower($player->getName())] ?? null;
     }
 
-    public function ensureContextExists(Player $player): AuthenticationContext {
+    public function clearPlayerFlow(Player $player): void {
+        unset($this->playerContexts[strtolower($player->getName())]);
+    }
+
+    public function startAuthenticationFlow(Player $player): void {
         $playerName = strtolower($player->getName());
-        if (!isset($this->playerContexts[$playerName])) {
-            $this->plugin->getLogger()->debug("Creating new authentication context for {$playerName}");
-            $this->playerContexts[$playerName] = new AuthenticationContext();
+        $this->playerContexts[$playerName] = new AuthenticationContext();
+        $this->playerStateService->protectPlayer($player);
+        $this->visibilityManager->updatePlayerVisibility(
+            $player,
+            fn (Player $p): bool => $this->authenticationService->isPlayerAuthenticated($p)
+        );
+
+        Await::f2c(function () use ($player): Generator {
+            $ip = $player->getNetworkSession()->getIp();
+            $autoLoginEnabled = (bool)($this->plugin->getConfig()->getNested('xauthd.auto_login_enabled') ?? true);
+
+            if ($autoLoginEnabled) {
+                $cachedToken = $this->sessionTokenStore->get($player->getName());
+                if ($cachedToken !== null && $cachedToken !== '') {
+                    try {
+                        /** @var SessionValidationResult $validation */
+                        $validation = yield from $this->daemonClient->validateSession($cachedToken, $ip);
+                        if (!$player->isOnline()) {
+                            return;
+                        }
+                        if ($validation->isValid) {
+                            $context = $this->getContextForPlayer($player);
+                            if ($context !== null) {
+                                $context->setLoginType(PlayerPreAuthenticateEvent::LOGIN_TYPE_AUTO);
+                                $player->sendMessage($this->translator->translateFor($player, 'messages.auto_login_success'));
+                                $this->titleService->sendTitle($player, 'auto_login_success', 2 * 20);
+                                $this->finalizeFlow($player, '');
+                            }
+                            return;
+                        }
+                        $this->sessionTokenStore->remove($player->getName());
+                    } catch (DaemonUnavailableException $e) {
+                        $this->handleDaemonError($player, $e);
+                        return;
+                    } catch (Throwable) {
+                        $this->sessionTokenStore->remove($player->getName());
+                    }
+                }
+            }
+
+            try {
+                /** @var AuthStepResult $result */
+                $result = yield from $this->daemonClient->processAuthStep($player->getName(), $ip, 'init');
+                if (!$player->isOnline()) {
+                    return;
+                }
+                $this->handleStepResult($player, $result);
+            } catch (Throwable $e) {
+                $this->handleDaemonError($player, $e);
+            }
+        });
+    }
+
+    public function submitStep(Player $player, string $stepType, string $inputData): Generator {
+        $context = $this->getContextForPlayer($player);
+        if ($context === null) {
+            throw new AuthStepException('No active authentication flow.');
         }
-        return $this->playerContexts[$playerName];
+
+        $ip = $player->getNetworkSession()->getIp();
+
+        try {
+            /** @var AuthStepResult $result */
+            $result = yield from $this->daemonClient->processAuthStep(
+                $player->getName(),
+                $ip,
+                $stepType,
+                $inputData,
+                $context->getFlowToken(),
+            );
+        } catch (AuthStepException $e) {
+            $attempts = $context->incrementFailedAttempts();
+            (new PlayerAuthenticationFailedEvent($player, $attempts))->call();
+            throw $e;
+        }
+
+        if (!$player->isOnline()) {
+            return;
+        }
+
+        if ($result->flowToken !== '') {
+            $context->setFlowToken($result->flowToken);
+        }
+
+        if (!$result->success) {
+            $attempts = $context->incrementFailedAttempts();
+            (new PlayerAuthenticationFailedEvent($player, $attempts))->call();
+            throw new AuthStepException(
+                $result->message !== '' ? $result->message : 'Authentication step failed.'
+            );
+        }
+
+        if ($stepType === 'register') {
+            $context->setLoginType(PlayerPreAuthenticateEvent::LOGIN_TYPE_REGISTRATION);
+        }
+
+        $this->handleStepResult($player, $result);
+    }
+
+    public function completeStep(Player $player, string $completedStepId): void {
+        $context = $this->getContextForPlayer($player);
+        if ($context !== null) {
+            $context->setStepStatus($completedStepId, 'completed');
+        }
+
+        Await::f2c(function () use ($player, $completedStepId): Generator {
+            try {
+                yield from $this->submitStep($player, $completedStepId . '_complete', '');
+            } catch (Throwable $e) {
+                $this->handleDaemonError($player, $e);
+            }
+        });
+    }
+
+    public function skipStep(Player $player, string $skippedStepId): void {
+        $context = $this->getContextForPlayer($player);
+        if ($context !== null) {
+            $context->setStepStatus($skippedStepId, 'skipped');
+        }
+
+        Await::f2c(function () use ($player, $skippedStepId): Generator {
+            try {
+                yield from $this->submitStep($player, $skippedStepId . '_complete', '');
+            } catch (Throwable $e) {
+                $this->handleDaemonError($player, $e);
+            }
+        });
+    }
+
+    private function handleStepResult(Player $player, AuthStepResult $result): void {
+        $context = $this->getContextForPlayer($player);
+        if ($context === null) {
+            return;
+        }
+
+        if ($result->flowToken !== '') {
+            $context->setFlowToken($result->flowToken);
+        }
+        $context->setCurrentAction($result->nextAction);
+        $context->setActionMessage($result->message);
+        $context->setActionPayload($result->actionPayload);
+
+        if ($result->nextAction === 'authenticated') {
+            $this->finalizeFlow($player, $result->sessionToken);
+            return;
+        }
+
+        $this->dispatchNextAction($player, $result->nextAction, $result->message, $result->actionPayload);
+    }
+
+    private function dispatchNextAction(
+        Player $player,
+        string $nextAction,
+        string $message,
+        string $actionPayload,
+    ): void {
+        $this->kickTaskManager->cancel($player);
+
+        if ($nextAction === 'require_password' || $nextAction === 'require_register' || $nextAction === 'require_totp') {
+            $this->kickTaskManager->schedule($player);
+            if ($this->promptHandler !== null) {
+                ($this->promptHandler)($player, $nextAction, $message, $actionPayload);
+            }
+            return;
+        }
+
+        if (str_starts_with($nextAction, 'require_')) {
+            $stepId = substr($nextAction, strlen('require_'));
+            if (isset($this->availableAuthenticationSteps[$stepId])) {
+                $this->kickTaskManager->schedule($player);
+                $this->availableAuthenticationSteps[$stepId]->start($player);
+                return;
+            }
+
+            if ((bool)($this->plugin->getConfig()->getNested('xauthd.auto_complete_unhandled_steps') ?? false)) {
+                $this->plugin->getLogger()->debug(
+                    "Auto-completing unhandled xauthd step '{$stepId}' for {$player->getName()}."
+                );
+                $this->completeStep($player, $stepId);
+                return;
+            }
+
+            $this->plugin->getLogger()->warning(
+                "xauthd requested step '{$stepId}' for {$player->getName()}, but no handler is registered."
+            );
+            $player->kick($this->translator->translateFor(
+                $player,
+                'messages.custom_step_unavailable',
+                ['step' => $stepId]
+            ));
+            return;
+        }
+
+        $this->plugin->getLogger()->warning("Unknown next_action '{$nextAction}' from xauthd for {$player->getName()}.");
+        $player->kick($this->translator->translateFor($player, 'messages.unexpected_error'));
+    }
+
+    private function finalizeFlow(Player $player, string $sessionToken): void {
+        $context = $this->getContextForPlayer($player);
+        if ($context === null) {
+            return;
+        }
+
+        $loginType = $context->getLoginType();
+        $preEvent = new PlayerPreAuthenticateEvent($player, $loginType);
+        $preEvent->call();
+
+        if ($preEvent->isCancelled()) {
+            $this->playerStateService->restorePlayerState($player);
+            $player->kick($preEvent->getKickMessage() ?? 'Authentication cancelled by another plugin.');
+            $this->clearPlayerFlow($player);
+            return;
+        }
+
+        $this->authenticationService->finalizeAuthentication($player, $context, $sessionToken);
+
+        if ($loginType === PlayerPreAuthenticateEvent::LOGIN_TYPE_REGISTRATION) {
+            $player->sendMessage($this->translator->translateFor($player, 'messages.register_success'));
+            $this->titleService->sendTitle($player, 'register_success', 2 * 20);
+        } elseif ($loginType === PlayerPreAuthenticateEvent::LOGIN_TYPE_MANUAL) {
+            $player->sendMessage($this->translator->translateFor($player, 'messages.login_success'));
+            $this->titleService->sendTitle($player, 'login_success', 2 * 20);
+        }
+
+        foreach ($this->availableAuthenticationSteps as $step) {
+            if ($step instanceof FinalizableStep) {
+                $step->onFlowComplete($player, $context);
+            }
+        }
+
+        $this->clearPlayerFlow($player);
+    }
+
+    private function handleDaemonError(Player $player, Throwable $e): void {
+        $this->plugin->getLogger()->error("xauthd flow error for {$player->getName()}: " . $e->getMessage());
+        if (!$player->isOnline()) {
+            return;
+        }
+
+        if ($e instanceof DaemonUnavailableException) {
+            $player->kick($this->translator->translateFor($player, 'messages.daemon_unavailable'));
+        } else {
+            $player->kick($this->translator->translateFor(
+                $player,
+                'messages.auth_step_failed',
+                ['reason' => $e->getMessage()]
+            ));
+        }
+        $this->clearPlayerFlow($player);
     }
 }
