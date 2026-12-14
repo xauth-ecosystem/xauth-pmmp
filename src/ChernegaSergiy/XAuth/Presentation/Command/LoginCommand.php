@@ -94,10 +94,11 @@ class LoginCommand extends Command implements PluginOwned {
                     return;
                 }
                 if ($e instanceof AuthStepException) {
-                    if ($e->getGrpcStatusCode() === 7 || $e->getGrpcStatusCode() === 8) {
-                        $sender->kick($e->getMessage());
+                    $message = $this->authenticationFlowManager->translateError($sender, $e);
+                    if ($e->isFatal()) {
+                        $sender->kick($message);
                     } else {
-                        $sender->sendMessage('§c' . $e->getMessage());
+                        $sender->sendMessage($message);
                     }
                     return;
                 }

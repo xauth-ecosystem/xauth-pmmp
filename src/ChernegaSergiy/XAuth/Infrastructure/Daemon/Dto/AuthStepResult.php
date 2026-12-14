@@ -36,5 +36,6 @@ readonly class AuthStepResult {
         public string $sessionToken,
         public string $flowToken,
         public string $actionPayload,
+        public int $errorCode = 0,
     ) {}
 }

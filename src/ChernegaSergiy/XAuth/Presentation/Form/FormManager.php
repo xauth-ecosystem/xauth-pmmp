@@ -122,10 +122,11 @@ class FormManager {
                         return;
                     }
                     if ($e instanceof AuthStepException) {
-                        if ($e->getGrpcStatusCode() === 7 || $e->getGrpcStatusCode() === 8) {
-                            $player->kick($e->getMessage());
+                        $message = $this->authenticationFlowManager->translateError($player, $e);
+                        if ($e->isFatal()) {
+                            $player->kick($message);
                         } else {
-                            $this->sendLoginForm($player, '§c' . $e->getMessage());
+                            $this->sendLoginForm($player, $message);
                         }
                         return;
                     }
@@ -192,7 +193,12 @@ class FormManager {
                         return;
                     }
                     if ($e instanceof AuthStepException) {
-                        $this->sendRegisterForm($player, '§c' . $e->getMessage());
+                        $message = $this->authenticationFlowManager->translateError($player, $e);
+                        if ($e->isFatal()) {
+                            $player->kick($message);
+                        } else {
+                            $this->sendRegisterForm($player, $message);
+                        }
                         return;
                     }
                     $this->sendRegisterForm($player, $this->translator->translateFor($player, 'messages.unexpected_error'));
@@ -254,7 +260,12 @@ class FormManager {
                         return;
                     }
                     if ($e instanceof AuthStepException) {
-                        $this->sendTotpForm($player, $setupUri, '§c' . $e->getMessage());
+                        $message = $this->authenticationFlowManager->translateError($player, $e);
+                        if ($e->isFatal()) {
+                            $player->kick($message);
+                        } else {
+                            $this->sendTotpForm($player, $setupUri, $message);
+                        }
                         return;
                     }
                     $this->sendTotpForm($player, $setupUri, $this->translator->translateFor($player, 'messages.unexpected_error'));

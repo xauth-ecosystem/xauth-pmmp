@@ -141,6 +141,7 @@ class AsyncGrpcCallTask extends AsyncTask {
                 'session_token' => $resp->getSessionToken(),
                 'flow_token' => $resp->getFlowToken(),
                 'action_payload' => $resp->getActionPayload(),
+                'error_code' => $resp->getErrorCode(),
             ],
         ];
     }

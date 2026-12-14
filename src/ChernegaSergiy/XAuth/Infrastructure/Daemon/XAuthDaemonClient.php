@@ -72,6 +72,7 @@ class XAuthDaemonClient {
             (string)($data['session_token'] ?? ''),
             (string)($data['flow_token'] ?? ''),
             (string)($data['action_payload'] ?? ''),
+            (int)($data['error_code'] ?? 0),
         );
     }
 

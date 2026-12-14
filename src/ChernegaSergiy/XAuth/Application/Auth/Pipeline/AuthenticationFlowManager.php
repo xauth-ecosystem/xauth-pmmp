@@ -36,6 +36,7 @@ use ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticationFailedEvent;
 use ChernegaSergiy\XAuth\Domain\Event\PlayerPreAuthenticateEvent;
 use ChernegaSergiy\XAuth\Domain\Exception\AuthStepException;
 use ChernegaSergiy\XAuth\Domain\Exception\DaemonUnavailableException;
+use ChernegaSergiy\XAuth\Grpc\AuthErrorCode;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\Dto\AuthStepResult;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\Dto\SessionValidationResult;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\SessionTokenStore;
@@ -152,6 +153,13 @@ class AuthenticationFlowManager {
                 if (!$player->isOnline()) {
                     return;
                 }
+                if (!$result->success) {
+                    throw new AuthStepException(
+                        $result->message !== '' ? $result->message : 'Authentication initialization failed.',
+                        0,
+                        $result->errorCode,
+                    );
+                }
                 $this->handleStepResult($player, $result);
             } catch (Throwable $e) {
                 $this->handleDaemonError($player, $e);
@@ -194,7 +202,9 @@ class AuthenticationFlowManager {
             $attempts = $context->incrementFailedAttempts();
             (new PlayerAuthenticationFailedEvent($player, $attempts))->call();
             throw new AuthStepException(
-                $result->message !== '' ? $result->message : 'Authentication step failed.'
+                $result->message !== '' ? $result->message : 'Authentication step failed.',
+                0,
+                $result->errorCode,
             );
         }
 
@@ -339,6 +349,29 @@ class AuthenticationFlowManager {
         $this->clearPlayerFlow($player);
     }
 
+    public function translateError(Player $player, AuthStepException $e): string {
+        $key = match ($e->getErrorCode()) {
+            AuthErrorCode::AUTH_ERROR_INVALID_PASSWORD => 'messages.error_invalid_password',
+            AuthErrorCode::AUTH_ERROR_USER_ALREADY_EXISTS => 'messages.error_user_already_exists',
+            AuthErrorCode::AUTH_ERROR_INVALID_TOTP => 'messages.error_invalid_totp',
+            AuthErrorCode::AUTH_ERROR_ACCOUNT_LOCKED => 'messages.error_account_locked',
+            AuthErrorCode::AUTH_ERROR_RATE_LIMITED_IP => 'messages.error_rate_limited_ip',
+            AuthErrorCode::AUTH_ERROR_RATE_LIMITED_USERNAME => 'messages.error_rate_limited_username',
+            AuthErrorCode::AUTH_ERROR_INVALID_STEP => 'messages.error_invalid_step',
+            default => null,
+        };
+
+        if ($key !== null) {
+            return $this->translator->translateFor($player, $key);
+        }
+
+        return $this->translator->translateFor(
+            $player,
+            'messages.auth_step_failed',
+            ['reason' => $e->getMessage()]
+        );
+    }
+
     private function handleDaemonError(Player $player, Throwable $e): void {
         $this->plugin->getLogger()->error("xauthd flow error for {$player->getName()}: " . $e->getMessage());
         if (!$player->isOnline()) {
@@ -347,6 +380,8 @@ class AuthenticationFlowManager {
 
         if ($e instanceof DaemonUnavailableException) {
             $player->kick($this->translator->translateFor($player, 'messages.daemon_unavailable'));
+        } elseif ($e instanceof AuthStepException) {
+            $player->kick($this->translateError($player, $e));
         } else {
             $player->kick($this->translator->translateFor(
                 $player,

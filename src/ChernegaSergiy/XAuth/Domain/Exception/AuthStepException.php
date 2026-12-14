@@ -27,16 +27,31 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Domain\Exception;
 
+use ChernegaSergiy\XAuth\Grpc\AuthErrorCode;
+
 class AuthStepException extends XAuthException {
 
     public function __construct(
         string $message,
-        private readonly int $grpcStatusCode = 0
+        private readonly int $grpcStatusCode = 0,
+        private readonly int $errorCode = AuthErrorCode::AUTH_ERROR_NONE,
     ) {
         parent::__construct($message, $grpcStatusCode);
     }
 
     public function getGrpcStatusCode(): int {
         return $this->grpcStatusCode;
+    }
+
+    public function getErrorCode(): int {
+        return $this->errorCode;
+    }
+
+    public function isFatal(): bool {
+        return in_array($this->errorCode, [
+            AuthErrorCode::AUTH_ERROR_ACCOUNT_LOCKED,
+            AuthErrorCode::AUTH_ERROR_RATE_LIMITED_IP,
+            AuthErrorCode::AUTH_ERROR_RATE_LIMITED_USERNAME,
+        ], true) || $this->grpcStatusCode === 7 || $this->grpcStatusCode === 8;
     }
 }

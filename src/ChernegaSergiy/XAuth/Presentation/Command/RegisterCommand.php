@@ -99,7 +99,12 @@ class RegisterCommand extends Command implements PluginOwned {
                     return;
                 }
                 if ($e instanceof AuthStepException) {
-                    $sender->sendMessage('§c' . $e->getMessage());
+                    $message = $this->authenticationFlowManager->translateError($sender, $e);
+                    if ($e->isFatal()) {
+                        $sender->kick($message);
+                    } else {
+                        $sender->sendMessage($message);
+                    }
                     return;
                 }
                 $sender->sendMessage($this->translator->translateFor($sender, 'messages.unexpected_error'));
