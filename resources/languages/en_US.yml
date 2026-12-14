@@ -132,8 +132,32 @@ messages:
   waterdog_kick_message: "§cYou are not authenticated via WaterdogPE!\n§cPlease connect through the WaterdogPE proxy."
   waterdog_online_mode_kick: "§cThis server is in online-mode and cannot accept logins from a proxy."
   waterdog_verify_xuid_kick: "§cThis server has XUID verification enabled and cannot accept logins from a proxy."
+  daemon_unavailable: "§cAuthentication service is temporarily unavailable. Please try again later."
+  totp_command_description: "Verify your 2FA TOTP code"
+  totp_command_usage: "§cUsage: /totp <code>"
+  totp_usage: "§cUsage: /totp <code>"
+  totp_prompt: "§ePlease enter your 6-digit 2FA code using §f/totp <code>"
+  totp_setup_uri: "§e2FA setup required! Scan or import this URI in your authenticator app: §f{uri}"
+  totp_not_expected: "§cTwo-factor verification is not requested right now."
+  login_not_expected: "§cLogin password is not requested at this step."
+  register_not_expected: "§cRegistration is not requested at this step."
+  auth_step_failed: "§cAuthentication failed: {reason}"
+  custom_step_unavailable: "§cAuthentication step '{step}' is not available on this server."
+  xauth_lookup_daemon_info: |
+    §e--- Player Information: {player_name} ---
+    §fBanned/Locked: §7{is_banned}
+    §f2FA Enabled: §7{has_2fa}
+    §fLast IP: §7{last_ip}
+    §fLast Login: §7{last_login}
+    §fFailed Attempts: §7{failed_attempts}
 
 forms:
+  totp:
+    title: "Two-Factor Authentication"
+    content: "Please enter the 6-digit code from your authenticator app."
+    setup_content: "2FA setup URI: {uri}\n\nAdd this secret to your authenticator app, then enter the 6-digit code below."
+    code_label: "6-digit code"
+    code_placeholder: "123456"
   login:
     title: "Login"
     content: "Welcome back! Please enter your password to continue."
@@ -201,4 +225,8 @@ titles:
   login_success:
     title: "Login Successful!"
     subtitle: "Enjoy your time!"
+    interval: 2
+  totp_prompt:
+    title: "2FA Required"
+    subtitle: "Use /totp <code> to verify"
     interval: 2

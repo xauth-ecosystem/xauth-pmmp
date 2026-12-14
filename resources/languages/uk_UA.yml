@@ -132,8 +132,32 @@ messages:
   waterdog_kick_message: "§cВи не автентифіковані через WaterdogPE!\n§cБудь ласка, підключіться через проксі WaterdogPE."
   waterdog_online_mode_kick: "§cЦей сервер працює в онлайн-режимі і не може приймати з'єднання через проксі."
   waterdog_verify_xuid_kick: "§cПідключення через проксі неможливе, оскільки на сервері увімкнена перевірка XUID."
+  daemon_unavailable: "§cСервіс автентифікації тимчасово недоступний. Спробуйте пізніше."
+  totp_command_description: "Підтвердити 2FA TOTP-код"
+  totp_command_usage: "§cВикористання: /totp <код>"
+  totp_usage: "§cВикористання: /totp <код>"
+  totp_prompt: "§eБудь ласка, введіть 6-значний код 2FA через §f/totp <код>"
+  totp_setup_uri: "§eПотрібне налаштування 2FA! Імпортуйте цей URI у ваш додаток-автентифікатор: §f{uri}"
+  totp_not_expected: "§cДвофакторне підтвердження зараз не очікується."
+  login_not_expected: "§cВведення пароля для входу зараз не очікується."
+  register_not_expected: "§cРеєстрація на цьому кроці не очікується."
+  auth_step_failed: "§cПомилка автентифікації: {reason}"
+  custom_step_unavailable: "§cКрок автентифікації '{step}' не підтримується на цьому сервері."
+  xauth_lookup_daemon_info: |
+    §e--- Інформація про гравця: {player_name} ---
+    §fЗаблоковано: §7{is_banned}
+    §f2FA увімкнено: §7{has_2fa}
+    §fОстанній IP: §7{last_ip}
+    §fОстанній вхід: §7{last_login}
+    §fНевдалих спроб: §7{failed_attempts}
 
 forms:
+  totp:
+    title: "Двофакторна автентифікація"
+    content: "Введіть 6-значний код із вашого додатка-автентифікатора."
+    setup_content: "URI для налаштування 2FA: {uri}\n\nДодайте цей ключ у додаток-автентифікатор та введіть 6-значний код нижче."
+    code_label: "6-значний код"
+    code_placeholder: "123456"
   login:
     title: "Вхід"
     content: "З поверненням! Будь ласка, введіть ваш пароль для продовження."
@@ -201,4 +225,8 @@ titles:
   login_success:
     title: "Вхід виконано успішно!"
     subtitle: "Приємного проведення часу!"
+    interval: 2
+  totp_prompt:
+    title: "Потрібна 2FA"
+    subtitle: "Використовуйте /totp <код>"
     interval: 2

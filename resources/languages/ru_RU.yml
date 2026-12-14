@@ -132,8 +132,32 @@ messages:
   waterdog_kick_message: "§cВы не аутентифицированы через WaterdogPE!\n§cПожалуйста, подключитесь через прокси WaterdogPE."
   waterdog_online_mode_kick: "§cЭтот сервер находится в онлайн-режиме и не может принимать подключения через прокси."
   waterdog_verify_xuid_kick: "§cПодключение через прокси невозможно, так как на сервере включена проверка XUID."
+  daemon_unavailable: "§cСервис аутентификации временно недоступен. Пожалуйста, попробуйте позже."
+  totp_command_description: "Подтвердить 2FA TOTP-код"
+  totp_command_usage: "§cИспользование: /totp <код>"
+  totp_usage: "§cИспользование: /totp <код>"
+  totp_prompt: "§eПожалуйста, введите 6-значный код 2FA через §f/totp <код>"
+  totp_setup_uri: "§eТребуется настройка 2FA! Импортируйте этот URI в ваше приложение-аутентификатор: §f{uri}"
+  totp_not_expected: "§cДвухфакторная проверка сейчас не требуется."
+  login_not_expected: "§cВвод пароля для входа сейчас не ожидается."
+  register_not_expected: "§cРегистрация на этом шаге не ожидается."
+  auth_step_failed: "§cОшибка аутентификации: {reason}"
+  custom_step_unavailable: "§cШаг аутентификации '{step}' не поддерживается на этом сервере."
+  xauth_lookup_daemon_info: |
+    §e--- Информация об игроке: {player_name} ---
+    §fЗаблокирован: §7{is_banned}
+    §f2FA включена: §7{has_2fa}
+    §fПоследний IP: §7{last_ip}
+    §fПоследний вход: §7{last_login}
+    §fНеудачных попыток: §7{failed_attempts}
 
 forms:
+  totp:
+    title: "Двухфакторная аутентификация"
+    content: "Введите 6-значный код из вашего приложения-аутентификатора."
+    setup_content: "URI для настройки 2FA: {uri}\n\nДобавьте этот ключ в приложение-аутентификатор и введите 6-значный код ниже."
+    code_label: "6-значный код"
+    code_placeholder: "123456"
   login:
     title: "Вход"
     content: "С возвращением! Пожалуйста, введите ваш пароль для продолжения."
@@ -201,4 +225,8 @@ titles:
   login_success:
     title: "Вход выполнен успешно!"
     subtitle: "Приятного времяпровождения!"
+    interval: 2
+  totp_prompt:
+    title: "Требуется 2FA"
+    subtitle: "Используйте /totp <код>"
     interval: 2

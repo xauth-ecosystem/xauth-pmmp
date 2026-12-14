@@ -1,10 +1,10 @@
 name: XAuth
-version: 1.0.0
+version: 2.0.0
 main: Luthfi\XAuth\Main
 api: 5.0.0
 authors: [ChernegaSergiy, Luthfi]
-description: "A simple, secure, and extensible authentication plugin for PocketMine-MP, modernized for 2FA integration."
-website: https://github.com/newlandpe/XAuth
+description: "PocketMine-MP authentication plugin powered by the centralized xauthd gRPC daemon."
+website: https://github.com/xauth-ecosystem/xauth-pmmp
 softdepend: ["PlaceholderAPI", "ScoreHud"]
 
 permissions:
@@ -14,14 +14,11 @@ permissions:
   xauth.command.login:
     description: "Allow player to login to their account"
     default: true
-  xauth.command.resetpassword:
-    description: "Allow player to reset their password"
+  xauth.command.totp:
+    description: "Allow player to verify a TOTP 2FA code"
     default: true
   xauth.command.logout:
     description: "Allow player to logout from their account"
-    default: true
-  xauth.command.unregister:
-    description: "Allow player to unregister their own account"
     default: true
   xauth.command.admin:
     description: "Allows usage of the /xauth command"

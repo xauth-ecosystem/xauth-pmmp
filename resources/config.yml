@@ -1,4 +1,22 @@
-# Configuration for XAuth
+# Configuration for XAuth (xauthd gRPC client)
+
+# Centralized xauthd daemon connection settings
+xauthd:
+  # gRPC address of the xauthd core daemon (host:port)
+  grpc_address: "127.0.0.1:50051"
+  # Unique identifier for this game server instance
+  server_id: "pmmp-1"
+  # Optional path to a PEM CA certificate for TLS (leave empty for plaintext on trusted networks)
+  tls_ca_cert: ""
+  # Request timeout in seconds for unary gRPC calls
+  request_timeout_seconds: 5
+  # Delay in seconds before reconnecting the ConnectServer stream after a disconnect
+  reconnect_interval_seconds: 5
+  # Enable auto-login by validating locally cached session tokens via xauthd ValidateSession
+  auto_login_enabled: true
+  # If true, custom steps from xauthd (e.g. "captcha") with no registered PMMP handler auto-complete.
+  # If false, players are kicked when a required custom step has no handler.
+  auto_complete_unhandled_steps: false
 
 # Default locale used for messages sent where no player locale is available
 # (e.g. console, kick messages, scheduled tasks).
@@ -8,72 +26,6 @@ language: en_US
 # Enable titles on join
 enable_titles: true
 
-# Defines the order of authentication steps.
-# Only steps registered by plugins (e.g., "captcha_login", "binding_manager_2fa") will be executed.
-# If a step listed here is not registered by any plugin, it will be skipped.
-# Built-in steps include "auto_login", "xauth_login", and "xauth_register".
-authentication-flow-order:
-  - "captcha_login"
-  - "auto_login"
-  - "xauth_login"
-  - "xauth_register"
-  - "binding_manager_2fa"
-
-# Auto-login settings
-auto-login:
-  enabled: true
-  # Security level for auto-login. To disable auto-login, set `enabled: false` above.
-  # 0: Low - Auto-login is based on IP address only. Works for players behind NAT, but less secure if multiple people share the same public IP.
-  # 1: High (Recommended) - Auto-login is based on a combination of IP address and a unique Device ID. More secure.
-  security_level: 1
-  lifetime_seconds: 2592000 # 30 days
-  refresh_session_on_login: true # If true, the session lifetime will be extended on each successful auto-login.
-  max_sessions_per_player: 5
-  cleanup_interval_minutes: 60 # Run cleanup every hour
-
-# Password complexity requirements
-password_complexity:
-  min_length: 8
-  max_length: 64
-  require_uppercase: true
-  require_lowercase: true
-  require_number: true
-  require_symbol: false
-  # Enable checking against a list of common/weak passwords.
-  enable_weak_password_check: true
-  # Path to the file containing a list of weak passwords (one password per line).
-  weak_password_list_file: "weak_passwords.txt"
-
-# Password hashing settings
-password_hashing:
-  # Available algorithms: BCRYPT, ARGON2ID, ARGON2I
-  # BCRYPT is generally recommended for most use cases.
-  # ARGON2ID is a newer, more memory-hard algorithm that offers stronger protection against GPU attacks.
-  # ARGON2I is a variant of Argon2 optimized for defense against side-channel attacks.
-  algorithm: BCRYPT
-  options:
-    # Options for BCRYPT algorithm
-    # cost: The algorithmic cost that should be used. Ranges from 4 to 31.
-    # Higher cost means more secure but slower hashing. Recommended: 10-12.
-    BCRYPT:
-      cost: 10
-    # Options for ARGON2ID algorithm
-    # memory_cost: Maximum memory (in kibibytes) that Argon2 will use. Default: 65536 (64MB).
-    # time_cost: Maximum amount of time (in iterations) that Argon2 will spend. Default: 4.
-    # threads: Number of threads that Argon2 will use. Default: 1.
-    ARGON2ID:
-      memory_cost: 65536
-      time_cost: 4
-      threads: 1
-    # Options for ARGON2I algorithm
-    # memory_cost: Maximum memory (in kibibytes) that Argon2 will use. Default: 65536 (64MB).
-    # time_cost: Maximum amount of time (in iterations) that Argon2 will spend. Default: 4.
-    # threads: Number of threads that Argon2 will use. Default: 1.
-    ARGON2I:
-      memory_cost: 65536
-      time_cost: 4
-      threads: 1
-
 forms:
   enabled: false
   kick-on-close: false # Kick player if they close the auth form without logging in
@@ -81,63 +33,19 @@ forms:
     rules_toggle:
       enabled: true
 
-# Database configuration
-database:
-  # Available types: sqlite, mysql
-  # sqlite is suitable for most servers. mysql is recommended for large-scale production environments.
-  type: sqlite
-  sqlite:
-    file: "data.sqlite" # Path to the SQLite database file
-  mysql:
-    host: 127.0.0.1
-    port: 3306
-    username: root
-    password: ""
-    schema: xauth
-    socket: "" # Optional: Path to the MySQL socket file (e.g., /var/run/mysqld/mysqld.sock)
-    ssl: # Optional: SSL/TLS connection settings
-      enabled: false # Set to true to enable SSL/TLS
-      key: "" # Path to the client private key file
-      certificate: "" # Path to the client certificate file
-      ca-certificate: "" # Path to the CA certificate file
-      ca-path: "" # Path to a directory containing trusted CA certificates
-      cipher-algorithms: "" # List of allowable ciphers (e.g., DHE-RSA-AES256-SHA)
-  log_queries: true # Set to true to log all database queries at DEBUG level (useful for debugging)
-
-# Enable or disable data migration.
-# If true, XAuth will attempt to migrate data from older formats (e.g., players.yml)
-# to the currently configured database provider on startup.
-# It's recommended to disable this after the initial migration is complete.
-enable_migration: false
-
-# Brute-force protection settings
-bruteforce_protection:
-  enabled: true
-  max_attempts: 5
-  block_time_minutes: 10
-  # Kick the player immediately when they run out of login attempts.
-  kick_on_block: true
-  # (Recommended) Kick already-blocked players before they fully join the server.
-  kick_at_pre_login: true
-
 command_settings:
-  # If enabled, the /xauth forcepasswordchange command will immediately affect an online player.
-  # If disabled, it will only take effect on their next login.
+  # If enabled, /xauth forcepasswordchange will immediately kick the player to re-authenticate.
   force_change_immediate: true
   # Allow players to use the /logout command.
   allow_logout_command: true
-  # Allow players to unregister their own account using /unregister.
-  allow_player_self_unregister: true
 
 session:
-  # The time in seconds a player has to log in before being kicked. Set to 0 to disable.
+  # The time in seconds a player has to finish authentication before being kicked. Set to 0 to disable.
   login-timeout: 30
 
-# IP address limits
+# IP address limits (enforced locally on join)
 ip_limits:
-  # Maximum number of registrations per IP address. 0 to disable.
-  max_registrations_per_ip: 0
-  # Maximum number of connections per IP address. 0 to disable.
+  # Maximum number of concurrent connections per IP address. 0 to disable.
   max_joins_per_ip: 0
 
 # Restrictions for unauthenticated players
@@ -175,6 +83,7 @@ restrictions:
   allowed_commands:
     - login
     - register
+    - totp
 
 # Player state protection settings (on join, before authentication)
 protection:
@@ -242,4 +151,4 @@ waterdog-fix:
   waterdog-bind-address: "127.0.0.1"
 
 # Do not change this
-config-version: 1.3
+config-version: 2.0

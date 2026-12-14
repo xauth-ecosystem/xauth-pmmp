@@ -130,8 +130,32 @@ messages:
   waterdog_kick_message: "§cAnda tidak terautentikasi melalui WaterdogPE!\n§cHarap sambungkan melalui proxy WaterdogPE."
   waterdog_online_mode_kick: "§cServer ini dalam mode online dan tidak dapat menerima login dari proksi."
   waterdog_verify_xuid_kick: "§cServer ini mengaktifkan verifikasi XUID dan tidak dapat menerima login dari proksi."
+  daemon_unavailable: "§cLayanan autentikasi sedang tidak tersedia. Silakan coba lagi nanti."
+  totp_command_description: "Verifikasi kode 2FA TOTP Anda"
+  totp_command_usage: "§cPenggunaan: /totp <kode>"
+  totp_usage: "§cPenggunaan: /totp <kode>"
+  totp_prompt: "§eSilakan masukkan kode 2FA 6 digit Anda menggunakan §f/totp <kode>"
+  totp_setup_uri: "§ePengaturan 2FA diperlukan! Impor URI ini ke aplikasi autentikator Anda: §f{uri}"
+  totp_not_expected: "§cVerifikasi dua faktor tidak diminta saat ini."
+  login_not_expected: "§cKata sandi login tidak diminta pada langkah ini."
+  register_not_expected: "§cPendaftaran tidak diminta pada langkah ini."
+  auth_step_failed: "§cAutentikasi gagal: {reason}"
+  custom_step_unavailable: "§cLangkah autentikasi '{step}' tidak tersedia di server ini."
+  xauth_lookup_daemon_info: |
+    §e--- Informasi Pemain: {player_name} ---
+    §fDiblokir: §7{is_banned}
+    §f2FA Aktif: §7{has_2fa}
+    §fIP Terakhir: §7{last_ip}
+    §fLogin Terakhir: §7{last_login}
+    §fPercobaan Gagal: §7{failed_attempts}
 
 forms:
+  totp:
+    title: "Autentikasi Dua Faktor"
+    content: "Silakan masukkan kode 6 digit dari aplikasi autentikator Anda."
+    setup_content: "URI pengaturan 2FA: {uri}\n\nTambahkan kunci ini ke aplikasi autentikator Anda, lalu masukkan kode 6 digit di bawah."
+    code_label: "Kode 6 digit"
+    code_placeholder: "123456"
   login:
     title: "Masuk"
     content: "Selamat datang kembali! Silakan masukkan kata sandi Anda untuk melanjutkan."
@@ -199,4 +223,8 @@ titles:
   login_success:
     title: "Berhasil Masuk!"
     subtitle: "Selamat menikmati waktu Anda!"
+    interval: 2
+  totp_prompt:
+    title: "2FA Diperlukan"
+    subtitle: "Gunakan /totp <kode> untuk verifikasi"
     interval: 2
