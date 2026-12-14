@@ -10,6 +10,20 @@
 
 PocketMine-MP 5 authentication plugin powered by the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) Rust daemon.
 
+## Features
+
+- **Centralized `xauthd` Authentication:** Delegates registration, login, and TOTP 2FA verification to `xauthd` over non-blocking gRPC calls without storing passwords or running local SQL queries in PocketMine-MP.
+- **Auto-Login Sessions:** Caches `xauthd` session JWTs locally (`sessions.json`) and validates them on join via `ValidateSession` (with `xauthd` IP verification modes and ban/password-reset checks).
+- **Dynamic Authentication Flows:** Follows `register_chain` and `login_chain` defined in `xauthd.toml`, and lets third-party PocketMine-MP plugins register custom `AuthenticationStep` handlers (e.g. captchas).
+- **Real-Time Daemon Stream (`ConnectServer`):** Maintains a persistent background gRPC stream to handle instant `xauthd` commands (`KICK_PLAYER`, `SEND_MESSAGE`, `REQUIRE_REAUTH`) and resolve dynamic OAuth2 scopes via `FetchScopesEvent`.
+- **Player Protection & Restrictions:** Saves and hides unauthenticated players' full state (inventory, armor, effects, health, XP, gamemode, safe-spawn teleport, visibility) and blocks configurable actions until login completes.
+- **Forms & Titles UI:** Optional `libFormAPI` login, registration, and TOTP forms as well as customizable titles.
+- **Admin Controls:** In-game `/xauth` commands for account lookup (`GetPlayerInfo`), forced password changes (`ForcePasswordChange`), online session management, and configuration reload.
+- **Multi-language Support:** Per-locale ICU translations powered by `libLanguage` (`en_US`, `uk_UA`, `ru_RU`, `id_ID`).
+- **[PlaceholderAPI](https://github.com/MohamadRZ4/Placeholder) Integration:** Display authentication status and online counts through placeholders.
+- **ScoreHud Integration:** Show authentication, registration, lock status, and online player counts on scoreboards.
+- **WaterdogPE & GeoIP Protection:** Handles real player IP and XUID behind WaterdogPE proxy, enforces concurrent IP join limits, and supports GeoIP whitelist/blacklist filtering.
+
 ## Architecture
 
 Instead of storing passwords or running database queries inside PocketMine-MP, `xauth-pmmp` delegates security-critical logic to `xauthd` via gRPC (`proto/xauth.proto`) while managing in-game player protection locally:
