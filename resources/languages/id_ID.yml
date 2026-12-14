@@ -66,6 +66,13 @@ messages:
   login_not_expected: "§cKata sandi login tidak diminta pada langkah ini."
   register_not_expected: "§cPendaftaran tidak diminta pada langkah ini."
   auth_step_failed: "§cAutentikasi gagal: {reason}"
+  error_invalid_password: "§cKata sandi salah. Silakan coba lagi."
+  error_user_already_exists: "§cNama pengguna ini sudah terdaftar."
+  error_invalid_totp: "§cKode 2FA tidak valid. Silakan coba lagi."
+  error_account_locked: "§cTerlalu banyak percobaan gagal. Akun Anda dikunci sementara."
+  error_rate_limited_ip: "§cTerlalu banyak percobaan autentikasi dari alamat IP Anda. Harap tunggu dan coba lagi."
+  error_rate_limited_username: "§cTerlalu banyak percobaan autentikasi untuk akun ini. Harap tunggu dan coba lagi."
+  error_invalid_step: "§cLangkah autentikasi tidak terduga. Ikuti petunjuk saat ini."
   custom_step_unavailable: "§cLangkah autentikasi '{step}' tidak tersedia di server ini."
   xauth_lookup_daemon_info: |
     §e--- Informasi Pemain: {player_name} ---

@@ -68,6 +68,13 @@ messages:
   login_not_expected: "§cВведення пароля для входу зараз не очікується."
   register_not_expected: "§cРеєстрація на цьому кроці не очікується."
   auth_step_failed: "§cПомилка автентифікації: {reason}"
+  error_invalid_password: "§cНеправильний пароль. Спробуйте ще раз."
+  error_user_already_exists: "§cЦей обліковий запис уже зареєстрований."
+  error_invalid_totp: "§cНеправильний код 2FA. Спробуйте ще раз."
+  error_account_locked: "§cЗабагато невдалих спроб. Обліковий запис тимчасово заблоковано."
+  error_rate_limited_ip: "§cЗабагато запитів автентифікації з вашої IP-адреси. Зачекайте та спробуйте пізніше."
+  error_rate_limited_username: "§cЗабагато спроб входу для цього акаунта. Зачекайте та спробуйте пізніше."
+  error_invalid_step: "§cНеочікуваний крок автентифікації. Виконайте поточну вимогу."
   custom_step_unavailable: "§cКрок автентифікації '{step}' не підтримується на цьому сервері."
   xauth_lookup_daemon_info: |
     §e--- Інформація про гравця: {player_name} ---

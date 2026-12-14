@@ -68,6 +68,13 @@ messages:
   login_not_expected: "§cLogin password is not requested at this step."
   register_not_expected: "§cRegistration is not requested at this step."
   auth_step_failed: "§cAuthentication failed: {reason}"
+  error_invalid_password: "§cIncorrect password. Please try again."
+  error_user_already_exists: "§cThis username is already registered."
+  error_invalid_totp: "§cInvalid 2FA code. Please try again."
+  error_account_locked: "§cToo many failed attempts. Your account is temporarily locked."
+  error_rate_limited_ip: "§cToo many authentication attempts from your IP address. Please wait and try again."
+  error_rate_limited_username: "§cToo many authentication attempts for this account. Please wait and try again."
+  error_invalid_step: "§cUnexpected authentication step. Please follow the current prompt."
   custom_step_unavailable: "§cAuthentication step '{step}' is not available on this server."
   xauth_lookup_daemon_info: |
     §e--- Player Information: {player_name} ---
