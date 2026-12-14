@@ -77,7 +77,6 @@ class Container {
         $this->plugin->saveDefaultConfig();
         $this->plugin->saveResource('languages/en_US.yml');
         $this->plugin->saveResource('languages/id_ID.yml');
-        $this->plugin->saveResource('languages/ru_RU.yml');
         $this->plugin->saveResource('languages/uk_UA.yml');
 
         $this->configData = $this->plugin->getConfig();
