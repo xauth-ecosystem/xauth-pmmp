@@ -2,6 +2,8 @@
 
 # XAuth (`xauth-pmmp`)
 
+[![Build](https://github.com/xauth-ecosystem/xauth-pmmp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/xauth-ecosystem/xauth-pmmp/actions/workflows/build.yml)
+
 > [!CAUTION]
 > **Experimental Software Notice**
 >
