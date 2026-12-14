@@ -435,10 +435,49 @@ $pluginManager->registerEvents(new MyStateRestoreListener(), $this);
 $pluginManager->registerEvents(new EconomyScopeListener(), $this);
 ```
 
-## ScoreHud & PlaceholderAPI
+## Supported ScoreHud Tags
 
-- **ScoreHud tags:** `{xauth.is_authenticated}`, `{xauth.authenticated_players}`, `{xauth.unauthenticated_players}`
-- **PlaceholderAPI:** `%xauth_is_authenticated%`, `%xauth_authenticated_players%`, `%xauth_unauthenticated_players%`
+XAuth provides a set of tags for integration with ScoreHud, enabling the display of player authentication status and other relevant information.
+
+The values for `is_authenticated`, `is_registered`, and `is_locked` can be customized in the language files (e.g., `plugin_data/XAuth/languages/en_US.yml`). By default, these return `Yes` or `No`.
+
+The following tags are available:
+
+| Tag | Description |
+| --- | --- |
+| `{xauth.is_authenticated}` | Returns "Yes" if the player is authenticated, otherwise "No". |
+| `{xauth.is_registered}` | Returns "Yes" if the player is registered in `xauthd`, otherwise "No". |
+| `{xauth.is_locked}` | Returns "Yes" if the player's account is banned/locked in `xauthd`, otherwise "No". |
+| `{xauth.authenticated_players}` | Returns the number of authenticated players online. |
+| `{xauth.unauthenticated_players}` | Returns the number of unauthenticated players online. |
+
+**Example Usage in ScoreHud Configuration:**
+
+```yaml
+# Example ScoreHud configuration snippet
+scoreboard:
+  title: "§l§bMy Server"
+  lines:
+    - "§f"
+    - "§eAuthenticated: §a{xauth.is_authenticated}"
+    - "§eRegistered: §a{xauth.is_registered}"
+    - "§eOnline Players: §b{online_players}/{max_players}"
+    - "§eAuth Players: §b{xauth.authenticated_players}"
+    - "§eUnauth Players: §b{xauth.unauthenticated_players}"
+    - "§f"
+```
+
+## PlaceholderAPI Placeholders
+
+XAuth provides a set of placeholders for integration with PlaceholderAPI, enabling the display of player authentication status and other relevant information. The following placeholders are available:
+
+| Placeholder | Description |
+| --- | --- |
+| `%xauth_is_authenticated%` | Returns "Yes" if the player is authenticated, otherwise "No". |
+| `%xauth_is_registered%` | Returns "Yes" if the player is registered, otherwise "No". |
+| `%xauth_is_locked%` | Returns "Yes" if the player's account is locked, otherwise "No". |
+| `%xauth_authenticated_players%` | Returns the number of authenticated players online. |
+| `%xauth_unauthenticated_players%` | Returns the number of unauthenticated players online. |
 
 ## Contributing
 
