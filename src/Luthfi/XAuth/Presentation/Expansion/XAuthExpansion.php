@@ -17,7 +17,7 @@
  * The software is provided "as is" without warranty of any kind.
  *
  * @author LuthMC
- * @author Sergiy Chernega
+ * @author Serhii Cherneha
  * @link https://chernega.eu.org/
  *
  *
