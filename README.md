@@ -85,8 +85,8 @@ Local auto-login session tokens are cached in `plugin_data/XAuth/sessions.json` 
 When `xauthd.toml` defines a custom step in `register_chain` or `login_chain` (for example `captcha`), `xauthd` returns `next_action = "require_captcha"`. `xauth-pmmp` looks up a registered `AuthenticationStep` with `getId() === 'captcha'`.
 
 ```php
-use Luthfi\XAuth\Application\Auth\Pipeline\Steps\AuthenticationStep;
-use Luthfi\XAuth\Main as XAuthMain;
+use ChernegaSergiy\XAuth\Application\Auth\Pipeline\Steps\AuthenticationStep;
+use ChernegaSergiy\XAuth\Main as XAuthMain;
 use pocketmine\player\Player;
 
 class CaptchaStep implements AuthenticationStep {
@@ -117,7 +117,7 @@ Register the step in your plugin's `onEnable()`:
 
 ```php
 $xauth = $this->getServer()->getPluginManager()->getPlugin("XAuth");
-if ($xauth instanceof \Luthfi\XAuth\Main) {
+if ($xauth instanceof \ChernegaSergiy\XAuth\Main) {
     $xauth->getContainer()?->getAuthenticationFlowManager()->registerAuthenticationStep(new CaptchaStep($xauth));
 }
 ```
@@ -127,7 +127,7 @@ if ($xauth instanceof \Luthfi\XAuth\Main) {
 When `xauthd` receives an HTTP `GET /user` request containing custom scopes (such as `economy:balance` or `guilds:name`), it pushes a `FETCH_SCOPES` command over `ConnectServer`. Listen to `FetchScopesEvent` to populate values before `xauth-pmmp` replies with `SCOPE_DATA_RESPONSE`:
 
 ```php
-use Luthfi\XAuth\Domain\Event\FetchScopesEvent;
+use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
 use pocketmine\event\Listener;
 
 class EconomyScopeListener implements Listener {
@@ -150,15 +150,15 @@ protoc --php_out=src --proto_path=proto proto/xauth.proto
 
 ### Dispatched Events
 
-- `Luthfi\XAuth\Domain\Event\PlayerPreAuthenticateEvent` (cancellable)
-- `Luthfi\XAuth\Domain\Event\PlayerAuthenticateEvent`
-- `Luthfi\XAuth\Domain\Event\PlayerRegisterEvent`
-- `Luthfi\XAuth\Domain\Event\PlayerDeauthenticateEvent`
-- `Luthfi\XAuth\Domain\Event\PlayerAuthenticationFailedEvent`
-- `Luthfi\XAuth\Domain\Event\PlayerAuthActionEvent` (cancellable)
-- `Luthfi\XAuth\Domain\Event\PlayerStateSaveEvent`
-- `Luthfi\XAuth\Domain\Event\PlayerStateRestoreEvent` (cancellable)
-- `Luthfi\XAuth\Domain\Event\FetchScopesEvent`
+- `ChernegaSergiy\XAuth\Domain\Event\PlayerPreAuthenticateEvent` (cancellable)
+- `ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticateEvent`
+- `ChernegaSergiy\XAuth\Domain\Event\PlayerRegisterEvent`
+- `ChernegaSergiy\XAuth\Domain\Event\PlayerDeauthenticateEvent`
+- `ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticationFailedEvent`
+- `ChernegaSergiy\XAuth\Domain\Event\PlayerAuthActionEvent` (cancellable)
+- `ChernegaSergiy\XAuth\Domain\Event\PlayerStateSaveEvent`
+- `ChernegaSergiy\XAuth\Domain\Event\PlayerStateRestoreEvent` (cancellable)
+- `ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent`
 
 ## ScoreHud & PlaceholderAPI
 
