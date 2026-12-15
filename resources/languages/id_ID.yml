@@ -24,6 +24,8 @@ messages:
   command_not_allowed: "§cAnda harus masuk untuk menggunakan perintah ini."
   chat_not_allowed: "§cAnda harus masuk untuk mengobrol."
   ip_join_limit_exceeded: "§cBatas koneksi untuk alamat IP Anda terlampaui."
+  geoip.kick.country: "§cNegara Anda tidak diizinkan di server ini."
+  geoip.kick.local: "§cKoneksi dari jaringan lokal tidak diizinkan."
   password_mismatch: "§cKata sandi tidak cocok."
   session_ended_by_admin: "§eSesi Anda telah diakhiri oleh administrator. Silakan masuk lagi."
   xauth_command_description: "Perintah admin XAuth"
