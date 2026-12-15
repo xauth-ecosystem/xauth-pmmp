@@ -19,10 +19,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      # pmmp-phar-action has no release yet, so it is pinned to a commit.
-      # Switch to @v1 once that release is published.
       - name: Build XAuth.phar
-        uses: newlandpe/pmmp-phar-action@3780a2af623d3cfdf9b9b4a608582c28c871d1ca
+        uses: newlandpe/pmmp-phar-action@428022c98002280db2ef665ce402dfa7ada16173 # v1.4.4
 
       - name: Upload PHAR artifact
         uses: actions/upload-artifact@v7
