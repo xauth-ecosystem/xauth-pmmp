@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # pmmp-phar-action has no release yet, so it is pinned to a commit.
       # Switch to @v1 once that release is published.
