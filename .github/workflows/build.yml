@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Build XAuth.phar
-        uses: newlandpe/pmmp-phar-action@428022c98002280db2ef665ce402dfa7ada16173 # v1.4.4
+        uses: newlandpe/pmmp-phar-action@b1d7ebae3448e0788a0916c86b076808312ec3b7
 
       - name: Upload PHAR artifact
         uses: actions/upload-artifact@v7
