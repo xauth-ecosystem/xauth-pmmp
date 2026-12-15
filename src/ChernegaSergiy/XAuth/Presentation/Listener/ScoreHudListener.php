@@ -43,12 +43,11 @@ use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerJoinEvent;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
-use pocketmine\utils\SingletonTrait;
 use SOFe\AwaitGenerator\Await;
 use Throwable;
 
 class ScoreHudListener implements Listener {
-    use SingletonTrait;
+    private static ?self $instance = null;
 
     public function __construct(
         private AuthenticationFacade $authenticationService,
@@ -56,12 +55,12 @@ class ScoreHudListener implements Listener {
         private TranslatorInterface $translator,
         private PluginBase $plugin,
     ) {
-        self::setInstance($this);
+        self::$instance = $this;
     }
 
     public static function updatePlayerTags(Player $player): void {
-        $instance = self::getInstance();
-        if (!$instance instanceof self || !ScoreHud::getInstance() instanceof ScoreHud) {
+        $instance = self::$instance;
+        if ($instance === null || !ScoreHud::getInstance() instanceof ScoreHud) {
             return;
         }
 
@@ -103,8 +102,8 @@ class ScoreHudListener implements Listener {
     }
 
     public static function updateGlobalTags(): void {
-        $instance = self::getInstance();
-        if (!$instance instanceof self || !ScoreHud::getInstance() instanceof ScoreHud) {
+        $instance = self::$instance;
+        if ($instance === null || !ScoreHud::getInstance() instanceof ScoreHud) {
             return;
         }
 
