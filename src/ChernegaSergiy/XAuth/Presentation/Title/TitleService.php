@@ -67,7 +67,7 @@ class TitleService
 
         if ($isRepeating) {
             $taskInterval = $interval * 20;
-            $handler = $this->plugin->getScheduler()->scheduleRepeatingTask(new SendTitleTask($this->plugin, $player, $title, $subtitle), $taskInterval);
+            $handler = $this->plugin->getScheduler()->scheduleRepeatingTask(new SendTitleTask($player, $title, $subtitle), $taskInterval);
             $this->titleTasks[$player->getName()] = $handler;
         } else {
             $stay = $duration ?? ($interval * 20);
