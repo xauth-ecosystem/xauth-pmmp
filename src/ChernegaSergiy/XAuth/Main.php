@@ -46,7 +46,7 @@ class Main extends PluginBase {
             return;
         }
 
-        $this->container = new Container($this);
+        $this->container = new Container($this, is_file($autoloader) ? $autoloader : '');
 
         try {
             $this->container->boot();
