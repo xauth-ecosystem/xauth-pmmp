@@ -32,7 +32,6 @@ use ChernegaSergiy\XAuth\Application\Auth\AuthenticationFacade;
 use ChernegaSergiy\XAuth\Domain\Event\PlayerAuthActionEvent;
 use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\event\block\BlockPlaceEvent;
-use pocketmine\event\Cancellable;
 use pocketmine\event\entity\EntityDamageByEntityEvent;
 use pocketmine\event\entity\EntityDamageEvent;
 use pocketmine\event\entity\EntityItemPickupEvent;
@@ -57,9 +56,9 @@ class PlayerActionListener implements Listener {
         private TranslatorInterface $translator,
     ) {}
 
-    private function handleAction(Player $player, string $actionType, Cancellable $event): void {
+    private function shouldCancelAction(Player $player, string $actionType): bool {
         if ($this->authenticationService->isPlayerAuthenticated($player)) {
-            return;
+            return false;
         }
 
         $restrictions = (array)$this->plugin->getConfig()->get('restrictions');
@@ -82,30 +81,29 @@ class PlayerActionListener implements Listener {
 
         $configKey = $configKeyMap[$actionType] ?? null;
         if ($configKey === null) {
-            return;
+            return false;
         }
 
         $allowAction = (bool)($restrictions[$configKey] ?? true);
         if (!$allowAction) {
-            $event->cancel();
-            return;
+            return true;
         }
 
         $authEvent = new PlayerAuthActionEvent($player, $actionType);
         $authEvent->call();
-        if ($authEvent->isCancelled()) {
+        return $authEvent->isCancelled();
+    }
+
+    public function onPlayerMove(PlayerMoveEvent $event): void {
+        if ($this->shouldCancelAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_MOVE)) {
             $event->cancel();
         }
     }
 
-    public function onPlayerMove(PlayerMoveEvent $event): void {
-        $this->handleAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_MOVE, $event);
-    }
-
     public function onPlayerChat(PlayerChatEvent $event): void {
         $player = $event->getPlayer();
-        $this->handleAction($player, PlayerAuthActionEvent::ACTION_CHAT, $event);
-        if ($event->isCancelled()) {
+        if ($this->shouldCancelAction($player, PlayerAuthActionEvent::ACTION_CHAT)) {
+            $event->cancel();
             $message = $this->translator->translateFor($player, 'messages.chat_not_allowed');
             if ($message !== '') {
                 $player->sendMessage($message);
@@ -141,61 +139,72 @@ class PlayerActionListener implements Listener {
     }
 
     public function onPlayerInteract(PlayerInteractEvent $event): void {
-        $this->handleAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_INTERACT, $event);
+        if ($this->shouldCancelAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_INTERACT)) {
+            $event->cancel();
+        }
     }
 
     public function onPlayerDropItem(PlayerDropItemEvent $event): void {
-        $this->handleAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_DROP_ITEM, $event);
+        if ($this->shouldCancelAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_DROP_ITEM)) {
+            $event->cancel();
+        }
     }
 
     public function onEntityDamage(EntityDamageEvent $event): void {
         $victim = $event->getEntity();
-        if ($victim instanceof Player) {
-            $this->handleAction($victim, PlayerAuthActionEvent::ACTION_DAMAGE_RECEIVE, $event);
-            if ($event->isCancelled()) {
-                return;
-            }
+        if ($victim instanceof Player && $this->shouldCancelAction($victim, PlayerAuthActionEvent::ACTION_DAMAGE_RECEIVE)) {
+            $event->cancel();
+            return;
         }
 
         if ($event instanceof EntityDamageByEntityEvent) {
             $damager = $event->getDamager();
-            if ($damager instanceof Player) {
-                $this->handleAction($damager, PlayerAuthActionEvent::ACTION_DAMAGE_DEAL, $event);
+            if ($damager instanceof Player && $this->shouldCancelAction($damager, PlayerAuthActionEvent::ACTION_DAMAGE_DEAL)) {
+                $event->cancel();
             }
         }
     }
 
     public function onBlockBreak(BlockBreakEvent $event): void {
-        $this->handleAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_BLOCK_BREAK, $event);
+        if ($this->shouldCancelAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_BLOCK_BREAK)) {
+            $event->cancel();
+        }
     }
 
     public function onBlockPlace(BlockPlaceEvent $event): void {
-        $this->handleAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_BLOCK_PLACE, $event);
+        if ($this->shouldCancelAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_BLOCK_PLACE)) {
+            $event->cancel();
+        }
     }
 
     public function onPlayerItemUse(PlayerItemUseEvent $event): void {
-        $this->handleAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_ITEM_USE, $event);
+        if ($this->shouldCancelAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_ITEM_USE)) {
+            $event->cancel();
+        }
     }
 
     public function onEntityItemPickup(EntityItemPickupEvent $event): void {
         $entity = $event->getEntity();
-        if ($entity instanceof Player) {
-            $this->handleAction($entity, PlayerAuthActionEvent::ACTION_PICKUP_ITEM, $event);
+        if ($entity instanceof Player && $this->shouldCancelAction($entity, PlayerAuthActionEvent::ACTION_PICKUP_ITEM)) {
+            $event->cancel();
         }
     }
 
     public function onInventoryOpen(InventoryOpenEvent $event): void {
-        $this->handleAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_INVENTORY_CHANGE, $event);
+        if ($this->shouldCancelAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_INVENTORY_CHANGE)) {
+            $event->cancel();
+        }
     }
 
     public function onInventoryTransaction(InventoryTransactionEvent $event): void {
-        $player = $event->getTransaction()->getSource();
-        if ($player instanceof Player) {
-            $this->handleAction($player, PlayerAuthActionEvent::ACTION_INVENTORY_TRANSACTION, $event);
+        if ($this->shouldCancelAction($event->getTransaction()->getSource(), PlayerAuthActionEvent::ACTION_INVENTORY_TRANSACTION)) {
+            $event->cancel();
         }
     }
 
     public function onCraftItem(CraftItemEvent $event): void {
-        $this->handleAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_CRAFT, $event);
+        if ($this->shouldCancelAction($event->getPlayer(), PlayerAuthActionEvent::ACTION_CRAFT)) {
+            $event->cancel();
+        }
     }
 }
