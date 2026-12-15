@@ -1,0 +1,14 @@
+parameters:
+	excludePaths:
+		analyse:
+			- src/ChernegaSergiy/XAuth/Grpc/*
+			- src/GPBMetadata/*
+	ignoreErrors:
+		-
+			# grpc/grpc PHPDoc declares @param ByteBuffer for write(), though runtime serializes Protobuf Message instances.
+			identifier: argument.type
+			message: '#^Parameter \#1 \$data of method Grpc\\BidiStreamingCall::write\(\) expects Grpc\\ByteBuffer, ChernegaSergiy\\XAuth\\Grpc\\PluginEvent given\.$#'
+			paths:
+				- src/ChernegaSergiy/XAuth/Infrastructure/Daemon/DaemonStreamManager.php
+				- src/ChernegaSergiy/XAuth/Infrastructure/Daemon/DaemonStreamThread.php
+				- src/ChernegaSergiy/XAuth/Infrastructure/Daemon/SendPluginEventTask.php
