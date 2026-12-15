@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Build XAuth.phar
-        uses: newlandpe/pmmp-phar-action@988a62b9292e5b1f061caf48b7e7c6e3edccd811
+        uses: newlandpe/pmmp-phar-action@ae3c725ddc007fc470913fd4964ae3efbd3e6d43
         with:
           phpstan-deps: |
             Ifera/ScoreHud
