@@ -21,6 +21,10 @@ jobs:
 
       - name: Build XAuth.phar
         uses: newlandpe/pmmp-phar-action@2817da186e210237f0de739fc193671495fdbd11
+        with:
+          phpstan-deps: |
+            Ifera/ScoreHud
+            DeadDay6211/Placeholder
 
       - name: Upload PHAR artifact
         uses: actions/upload-artifact@v7
