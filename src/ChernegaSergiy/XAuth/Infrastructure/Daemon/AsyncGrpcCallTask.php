@@ -279,6 +279,10 @@ class AsyncGrpcCallTask extends AsyncTask {
         $resolve($result['data'] ?? []);
     }
 
+    public function attachCallbacks(callable $resolve, callable $reject): void {
+        $this->storeLocal(self::TLS_KEY, [$resolve, $reject]);
+    }
+
     public static function callbacksKey(): string {
         return self::TLS_KEY;
     }

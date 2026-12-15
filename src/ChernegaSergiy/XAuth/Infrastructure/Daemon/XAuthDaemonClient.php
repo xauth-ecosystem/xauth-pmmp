@@ -152,7 +152,7 @@ class XAuthDaemonClient {
                 $timeoutSeconds,
                 $this->autoloadPath,
             );
-            $task->storeLocal(AsyncGrpcCallTask::callbacksKey(), [$resolve, $reject]);
+            $task->attachCallbacks($resolve, $reject);
             $this->plugin->getServer()->getAsyncPool()->submitTask($task);
         });
     }
