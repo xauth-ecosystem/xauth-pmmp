@@ -35,7 +35,7 @@ use pocketmine\network\mcpe\handler\LoginPacketHandler;
 use pocketmine\network\mcpe\JwtException;
 use pocketmine\network\mcpe\JwtUtils;
 use pocketmine\network\mcpe\NetworkSession;
-use pocketmine\network\mcpe\protocol\types\login\ClientData;
+use pocketmine\network\mcpe\protocol\types\login\clientdata\ClientData;
 use pocketmine\network\PacketHandlingException;
 use pocketmine\player\PlayerInfo;
 use pocketmine\player\XboxLivePlayerInfo;
@@ -89,7 +89,6 @@ class WaterdogExtrasLoginPacketHandler extends LoginPacketHandler {
                     unset($clientDataClaims[$k]);
                 }
             }
-            unset($properties);
             $clientData = $mapper->map($clientDataClaims, new ClientData());
         } catch (JsonMapper_Exception $e) {
             throw PacketHandlingException::wrap($e);
