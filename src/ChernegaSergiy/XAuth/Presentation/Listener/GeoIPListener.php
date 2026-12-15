@@ -29,16 +29,47 @@ namespace ChernegaSergiy\XAuth\Presentation\Listener;
 
 use ChernegaSergiy\Language\TranslatorInterface;
 use pocketmine\event\Listener;
+use pocketmine\event\player\PlayerLoginEvent;
 use pocketmine\event\player\PlayerPreLoginEvent;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\TextFormat;
 
 class GeoIPListener implements Listener {
 
+    /**
+     * Blocked IPs keyed by lowercase username, for verdicts that arrive before the player is online.
+     * @var array<string, string>
+     */
+    private array $pendingBlocks = [];
+
     public function __construct(
         private PluginBase $plugin,
         private TranslatorInterface $translator,
     ) {}
+
+    public function onPlayerLogin(PlayerLoginEvent $event): void {
+        $player = $event->getPlayer();
+        $name = strtolower($player->getName());
+        $blockedIp = $this->pendingBlocks[$name] ?? null;
+        unset($this->pendingBlocks[$name]);
+        if ($blockedIp === $player->getNetworkSession()->getIp()) {
+            $event->setKickMessage($this->countryKickMessage());
+            $event->cancel();
+        }
+    }
+
+    public function blockCountry(string $username, string $ip): void {
+        $player = $this->plugin->getServer()->getPlayerExact($username);
+        if ($player !== null) {
+            $player->kick($this->countryKickMessage());
+            return;
+        }
+        $this->pendingBlocks[strtolower($username)] = $ip;
+    }
+
+    private function countryKickMessage(): string {
+        return $this->translator->translate($this->translator->getDefaultLocale(), "messages.geoip.kick.country", [], null);
+    }
 
     public function onPlayerPreLogin(PlayerPreLoginEvent $event): void {
         $geoipConfig = (array)$this->plugin->getConfig()->get('geoip');
@@ -48,7 +79,6 @@ class GeoIPListener implements Listener {
         $mode = (string)($geoipConfig['mode'] ?? 'blacklist');
 
         $localKickMessage = $this->translator->translate($this->translator->getDefaultLocale(), "messages.geoip.kick.local", [], null);
-        $countryKickMessage = $this->translator->translate($this->translator->getDefaultLocale(), "messages.geoip.kick.country", [], null);
 
         if ($isLocal) {
             $isListed = in_array("LOCALHOST", $countryList, true);
@@ -58,8 +88,10 @@ class GeoIPListener implements Listener {
             return;
         }
 
-        $this->plugin->getServer()->getAsyncPool()->submitTask(new class($ip, $event->getPlayerInfo()->getUsername(), $geoipConfig, $countryKickMessage) extends \pocketmine\scheduler\AsyncTask {
-            public function __construct(private string $ip, private string $username, private array $config, private string $kickMessage) {}
+        $this->plugin->getServer()->getAsyncPool()->submitTask(new class($this, $ip, $event->getPlayerInfo()->getUsername(), $geoipConfig) extends \pocketmine\scheduler\AsyncTask {
+            public function __construct(GeoIPListener $listener, private string $ip, private string $username, private array $config) {
+                $this->storeLocal("listener", $listener);
+            }
 
             public function onRun(): void {
                 $url = "http://ip-api.com/json/" . $this->ip . "?fields=status,countryCode";
@@ -95,6 +127,8 @@ class GeoIPListener implements Listener {
 
             public function onCompletion(): void {
                 $server = \pocketmine\Server::getInstance();
+                /** @var GeoIPListener $listener */
+                $listener = $this->fetchLocal("listener");
                 $result = $this->getResult();
 
                 if (!$result["success"]) {
@@ -114,10 +148,7 @@ class GeoIPListener implements Listener {
                 $isListed = in_array($countryCode, $countryList, true);
 
                 if (($mode === "blacklist" && $isListed) || ($mode === "whitelist" && !$isListed)) {
-                    $player = $server->getPlayerExact($this->username);
-                    if($player !== null){
-                        $player->kick($this->kickMessage);
-                    }
+                    $listener->blockCountry($this->username, $this->ip);
                 }
             }
         });
