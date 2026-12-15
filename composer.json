@@ -17,7 +17,7 @@
         "php": ">=8.1",
         "ext-grpc": "*",
         "ext-protobuf": "*",
-        "google/protobuf": "^4.28",
+        "google/protobuf": "^5.37",
         "grpc/grpc": "^1.57"
     },
     "require-dev": {
