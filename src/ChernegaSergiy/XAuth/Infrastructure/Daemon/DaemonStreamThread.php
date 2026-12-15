@@ -62,7 +62,7 @@ class DaemonStreamThread extends Thread {
 
         $notifier = $this->sleeperEntry->createNotifier();
 
-        while ($this->running) {
+        while ($this->isRunning()) {
             try {
                 $credentials = $this->buildCredentials();
                 $client = new AuthServiceClient($this->grpcAddress, [
@@ -77,7 +77,7 @@ class DaemonStreamThread extends Thread {
 
                 $call->write($startEvent);
 
-                while ($this->running) {
+                while ($this->isRunning()) {
                     $command = $call->read();
                     if (!$command instanceof CoreCommand) {
                         break;
@@ -98,9 +98,9 @@ class DaemonStreamThread extends Thread {
                 // Reconnect loop handles transient xauthd unavailability.
             }
 
-            if ($this->running) {
+            if ($this->isRunning()) {
                 $sleepLoops = max(1, $this->reconnectIntervalSeconds) * 5;
-                for ($i = 0; $i < $sleepLoops && $this->running; $i++) {
+                for ($i = 0; $i < $sleepLoops && $this->isRunning(); $i++) {
                     usleep(200_000);
                 }
             }
@@ -111,7 +111,11 @@ class DaemonStreamThread extends Thread {
         $this->running = false;
     }
 
-    private function buildCredentials(): ChannelCredentials {
+    private function isRunning(): bool {
+        return $this->running;
+    }
+
+    private function buildCredentials(): ?ChannelCredentials {
         if ($this->tlsCaCert !== '' && is_file($this->tlsCaCert)) {
             $pem = file_get_contents($this->tlsCaCert);
             if ($pem !== false) {
