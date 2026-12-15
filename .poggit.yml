@@ -13,4 +13,4 @@ projects:
         ref: ad0c9631b12fc37e8d9c39436d639058046b9dab
       - src: newlandpe/libLanguage/libLanguage
         version: ^0.1
-        ref: v0.1.1
+        ref: 7c951aaa30ffe41faef5b32737db9b2d3960e1ca
